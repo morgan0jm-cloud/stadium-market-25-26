@@ -82,6 +82,6 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 installBtn?.addEventListener('click',async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;installBtn.style.display='none'});
 window.addEventListener('appinstalled',()=>{installBtn.style.display='none'});
 if('serviceWorker' in navigator && location.protocol!=='file:'){
- navigator.serviceWorker.register('./sw.js').then(()=>console.log('PWA offline ready')).catch(e=>console.warn('SW register failed',e));
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{reg.update().catch(()=>{});console.log('PWA offline ready')}).catch(e=>console.warn('SW register failed',e));
 }
 </script></body></html>
