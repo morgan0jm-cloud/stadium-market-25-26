@@ -1,0 +1,1 @@
+Stadium Market 25/26 PWA\n\nDeploy the contents of this folder to any static HTTPS hosting (GitHub Pages, Netlify, Vercel). Open the deployed URL on Android Chrome to install. Supabase client uses publishable key and read-only policies. LocalStorage values (favorites/prices) stay on device; they are not synced between devices yet.\n
