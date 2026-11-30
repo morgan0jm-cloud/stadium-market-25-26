@@ -1,7 +1,7 @@
 {
-  "name": "Stadium Market 25/26",
-  "short_name": "Stadium Market",
-  "description": "Checklist, odds, seguimiento de precios y mercado Topps UEFA Stadium Club Chrome 2025/26",
+  "name": "CardVault · The Collector Hub",
+  "short_name": "CardVault",
+  "description": "Organiza colecciones Topps, checklists, repetidas, variantes y mercado de cartas",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
