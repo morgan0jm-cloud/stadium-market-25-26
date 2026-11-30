@@ -48,7 +48,8 @@ function marketObservationsFor(c){return marketObservationMap[key(c)]||[]}
 function marketRefFor(c){const r=marketObservationsFor(c).find(x=>x.variant==='Base');return r?{price:r.price,currency:r.currency,kind:'Última venta · '+Number(r.sample_count||1)+' venta(s) registradas',date:r.sale_date,source:r.source_name,url:r.source_url,detail:r.notes}:null}
 function marketObservationsHTML(c){
  const rows=marketObservationsFor(c);if(!rows.length)return '';
- return '<div class="box" style="margin:8px 0;padding:10px"><b>Ventas observadas por variante</b>'+rows.map(r=>'<div class="oddsrow" style="grid-template-columns:1.4fr 1fr 1fr"><span>'+esc(r.variant)+'</span><b>'+Number(r.price).toLocaleString('es-ES',{style:'currency',currency:r.currency})+'</b><small>'+esc(r.sale_date||'')+' · '+Number(r.sample_count||1)+' venta(s)</small></div><small class="source">'+esc(r.source_name)+' · <a target="_blank" rel="noopener" href="'+esc(r.source_url)+'">Ver ventas</a></small>').join('')+'</div>';
+ const baseNote=rows.some(r=>r.variant==='Base')?'':'<p class="source">No hay una venta registrada de la versión base de esta carta; los importes siguientes corresponden únicamente a paralelos o variantes concretas.</p>';
+ return '<div class="box" style="margin:8px 0;padding:10px"><b>Ventas observadas por variante</b>'+baseNote+rows.map(r=>'<div class="oddsrow" style="grid-template-columns:1.4fr 1fr 1fr"><span>'+esc(r.variant)+'</span><b>'+Number(r.price).toLocaleString('es-ES',{style:'currency',currency:r.currency})+'</b><small>'+esc(r.sale_date||'')+' · '+Number(r.sample_count||1)+' venta(s)</small></div><small class="source">'+esc(r.source_name)+' · <a target="_blank" rel="noopener" href="'+esc(r.source_url)+'">Ver ventas</a></small>').join('')+'</div>';
 }
 async function loadMarketObservationsFromSupabase(){
  try{
