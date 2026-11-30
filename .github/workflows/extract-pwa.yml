@@ -1,0 +1,46 @@
+name: Extract Stadium Market PWA ZIP
+
+on:
+  push:
+    paths:
+      - "Stadium_Market_25_26_PWA.zip"
+      - ".github/workflows/extract-pwa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Extract application files
+        run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          archive = Path("Stadium_Market_25_26_PWA.zip")
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  name = item.filename.replace("\\", "/")
+                  parts = [p for p in name.split("/") if p not in ("", ".", "..")]
+                  if not parts or item.is_dir():
+                      continue
+                  # Flatten a single enclosing folder if the archive has one.
+                  target = Path(*parts[1:]) if len(parts) > 1 and parts[0].lower().startswith("stadium-market") else Path(*parts)
+                  if not str(target):
+                      continue
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(z.read(item))
+          PY
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract Stadium Market PWA source files"
+            git push
+          fi
