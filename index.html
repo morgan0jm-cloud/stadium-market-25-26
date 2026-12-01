@@ -179,6 +179,41 @@ body{background:radial-gradient(ellipse at 12% -8%,rgba(36,105,117,.25),transpar
 .checklist-toolbar{position:sticky;top:8px;z-index:20;padding:8px;background:rgba(9,16,23,.88);border:1px solid #263948;border-radius:14px;box-shadow:0 8px 22px #0005;backdrop-filter:blur(14px)}
 @media(max-width:800px){#cards>.card,#favCards>.card{padding:12px;border-radius:15px}#cards .cardphoto,#favCards .cardphoto{max-height:310px;aspect-ratio:3/3.65}#cards .row,#favCards .row{grid-template-columns:repeat(2,minmax(0,1fr))}#cards .row .btn,#favCards .row .btn{font-size:11px;min-height:40px}.checklist-toolbar{top:5px;padding:6px;gap:6px}}
 @media(prefers-reduced-motion:reduce){#cards>.card,#favCards>.card,.photo-coverage-item{transition:none}}
+
+/* CARDVAULT v41 — collection portfolio + card detail finish */
+#collectionView>.box{background:linear-gradient(155deg,#142431,#0c151e);border-color:#2b4050;box-shadow:0 8px 26px #0003}
+#collectionView h3{font-size:clamp(20px,4vw,25px);letter-spacing:-.6px;margin:4px 0 8px}
+#collectionSummary .stat{background:linear-gradient(145deg,#172b38,#0d1821);border-color:#2b4050}
+#collectionSummary .stat strong{font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+#collectionView .toolbar{padding:8px;background:#0b141d;border:1px solid #293d4b;border-radius:13px}
+.collection-grid{gap:14px}
+.collection-card{position:relative;overflow:hidden;background:linear-gradient(155deg,#172b39,#0b141d);border-color:#304756;box-shadow:0 8px 24px #0003;transition:transform .16s,border-color .16s,box-shadow .16s}
+.collection-card:hover{transform:translateY(-2px);border-color:#4b6a7c;box-shadow:0 14px 30px #0005}
+.collection-card-head{grid-template-columns:86px minmax(0,1fr) 32px;gap:12px;align-items:center}
+.collection-thumb{width:86px;height:116px;border-radius:11px;padding:3px;background:radial-gradient(ellipse,#20323f,#09121a);border-color:#3a5363}
+.collection-card-title>b{font-size:clamp(16px,1.4vw,19px);letter-spacing:-.3px}
+.collection-count{background:#12372d;border:1px solid #28644f;border-radius:8px;padding:5px 7px;align-self:flex-start}
+.collection-card-metrics{padding:10px;border-radius:12px;gap:7px}
+.collection-card-metrics b{font-size:clamp(12px,1vw,15px)}
+.collection-variant{padding:11px;border-radius:12px;gap:7px 9px}
+.collection-variant-main>b{font-size:13px}
+.collection-variant-actions .btn{border-radius:9px;font-weight:700}
+.collection-variant-actions .btn:first-child{border-color:#38644f;color:#a6f1d0;background:#14332b}
+#modal .modalbox{border-radius:22px}
+#modalMeta{padding:7px 10px;background:#0d1922;border:1px solid #2a3e4c;border-radius:10px;display:inline-block}
+#modalPhoto{gap:14px}
+#modalPhoto .photo-placeholder{min-height:180px;max-height:300px;aspect-ratio:3/3.7;width:min(100%,360px);margin:8px auto;border-color:#405868;background:radial-gradient(ellipse,#20313d,#081018)}
+#modalPhoto .photo-placeholder span{max-width:230px;font-size:12px}
+#modalPhoto .box{padding:13px!important}
+#modalPhoto .box p{line-height:1.55}
+#modal .pricefields{padding:12px;border:1px solid #2b4050;border-radius:14px;background:#0d1821}
+#modal .pricefields label{font-size:11px;line-height:1.45}
+#modal .pricefields input{margin-top:5px;background:#09131b;border-radius:10px}
+#modal #cardCollectionItems{display:flex;flex-direction:column;gap:8px}
+#modal #cardCollectionItems .box{background:linear-gradient(145deg,#152733,#0c151e);border-color:#304756;border-radius:13px}
+#modal #btnAddToCollection{background:linear-gradient(135deg,#174137,#102a24);box-shadow:0 5px 15px #0003}
+#modal #btnAddToRadar{background:linear-gradient(135deg,#183144,#10202c)}
+@media(max-width:800px){.collection-card-head{grid-template-columns:76px minmax(0,1fr) 28px}.collection-thumb{width:76px;height:106px}.collection-card{padding:12px}.collection-card-metrics{padding:8px 7px}.collection-card-metrics b{font-size:12px}#modal .modalbox{padding:13px;border-radius:18px;max-height:92dvh}#modalPhoto>img.modalphoto,#modalPhoto img.modalphoto{width:min(78%,300px);max-height:360px}.collection-variant-actions .btn{min-height:38px}}
 </style><meta name="theme-color" content="#0b1118"><meta name="description" content="CardVault: organiza tus colecciones Topps, checklist, repetidas, variantes y mercado."><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="CardVault"></head><body><main class="wrap"><header class="hero"><div><div class="brand">CARD<span>VAULT</span></div><div class="sub">THE COLLECTOR HUB · TOPPS & MORE</div></div><div class="pill">COLECCIONISMO · <span id="imageSyncStatus">cargando catálogo</span><button id="installApp" class="btn" style="display:none;margin-left:6px;padding:5px 8px">Instalar</button></div></header>
 <section class="collection-picker box"><div><b>Mis colecciones</b><small id="collectionContext" class="source">Selecciona la colección que quieres consultar</small></div><select id="collectionSelect" class="input" aria-label="Seleccionar colección"><option value="9a79ed29-a28a-4ce4-9c22-684574d47ff8">Stadium Club Chrome · 2025/26</option></select></section>
 <section class="stats"><div class="stat"><small>Cartas en checklist</small><strong id="total">—</strong></div><div class="stat"><small>Favoritas</small><strong id="favCount">0</strong></div><div class="stat"><small>Valoraciones guardadas</small><strong id="priced">0</strong></div><div class="stat"><small>Odds catalogadas</small><strong id="oddsCount">—</strong></div></section>
