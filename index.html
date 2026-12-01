@@ -540,3 +540,15 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
  refresh().catch(e=>say('No se pudo comprobar la sesión: '+e.message));
 })();
 </script></body></html>
+/* CardVault mobile compact 2-column collector grid — inspired by the reference app */
+@media(max-width:800px){
+ #cards,#favCards,#marketHighlights,.grid:not(#userCardPhotoGallery){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:9px!important;align-items:stretch;width:100%!important;max-width:100%!important}
+ #cards>.card,#favCards>.card,#marketHighlights>.card,.grid:not(#userCardPhotoGallery)>.card{grid-column:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:9px!important;box-sizing:border-box!important;overflow:hidden!important}
+ #cards .cardphoto,#favCards .cardphoto,#marketHighlights .cardphoto{width:100%!important;aspect-ratio:3/4!important;height:auto!important;object-fit:contain!important;margin:5px 0 7px!important;border-radius:9px!important}
+ #cards .name,#favCards .name,#marketHighlights .name{font-size:clamp(14px,4vw,17px)!important;line-height:1.2!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+ #cards .team,#favCards .team,#marketHighlights .team{font-size:12px!important;line-height:1.3!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+ #cards .code,#favCards .code,#marketHighlights .code{font-size:11px!important;overflow-wrap:anywhere!important}
+ #cards .cardhead,#favCards .cardhead,#marketHighlights .cardhead{gap:5px!important;min-width:0!important}
+ #cards .card button,#favCards .card button,#marketHighlights .card button{font-size:11px!important;padding:6px 7px!important;min-width:0!important;white-space:normal!important}
+}
+@media(max-width:380px){#cards,#favCards,#marketHighlights,.grid:not(#userCardPhotoGallery){gap:7px!important}#cards>.card,#favCards>.card,#marketHighlights>.card,.grid:not(#userCardPhotoGallery)>.card{padding:7px!important}}
