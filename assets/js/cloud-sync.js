@@ -6,9 +6,33 @@
  const login=document.getElementById('cloudLogin'),logout=document.getElementById('cloudLogout'),save=document.getElementById('cloudSave'),load=document.getElementById('cloudLoad'),email=document.getElementById('cloudEmail');
  if(!window.supabase||!window.supabase.createClient){message.textContent='No se ha podido cargar el módulo de sincronización. Tus datos locales siguen intactos.';return}
  const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- let currentUser=null,cloudSyncTimer=null,cloudSyncBusy=false,cloudVersion=null,cloudSyncEnabled=localStorage.getItem('cardvault_cloud_autosync_v1')==='1';window.stadiumMarketSupabase=client;window.getStadiumMarketCurrentUser=()=>currentUser;
- async function autoCloudSync(){if(!currentUser||!cloudSyncEnabled||cloudSyncBusy)return;cloudSyncBusy=true;try{const table=client.schema('stadium_market').from('user_state');const {data,error}=await table.select('updated_at').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;if(data&&cloudVersion&&data.updated_at!==cloudVersion){cloudSyncEnabled=false;localStorage.removeItem('cardvault_cloud_autosync_v1');buttons();say('Sincronización automática pausada: la copia en la nube cambió desde otro dispositivo. Revisa antes de guardar para no sobrescribir datos.');return}if(data&&!cloudVersion){cloudVersion=data.updated_at;return}const stamp=new Date().toISOString();const {error:writeError}=await table.upsert({user_id:currentUser.id,payload:snapshot(),updated_at:stamp},{onConflict:'user_id'});if(writeError)throw writeError;cloudVersion=stamp;say('Copia de seguridad sincronizada automáticamente · '+new Date(stamp).toLocaleTimeString('es-ES'))}catch(e){say('Aviso de copia automática: '+e.message)}finally{cloudSyncBusy=false}}
- window.scheduleCardVaultCloudSync=()=>{if(!currentUser||!cloudSyncEnabled)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(autoCloudSync,1800)};
+ let currentUser=null,cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncPending=false,cloudVersion=null,cloudSyncEnabled=localStorage.getItem('cardvault_cloud_autosync_v1')==='1';window.stadiumMarketSupabase=client;window.getStadiumMarketCurrentUser=()=>currentUser;
+ async function autoCloudSync(){
+  if(!currentUser||!cloudSyncEnabled||cloudSyncBusy)return;
+  cloudSyncBusy=true;
+  try{
+    const table=client.schema('stadium_market').from('user_state');
+    const {data,error}=await table.select('updated_at').eq('user_id',currentUser.id).maybeSingle();
+    if(error)throw error;
+    if(data&&cloudVersion&&data.updated_at!==cloudVersion){
+      cloudSyncEnabled=false;localStorage.removeItem('cardvault_cloud_autosync_v1');buttons();
+      say('Sincronización automática pausada: la copia en la nube cambió desde otro dispositivo. Revisa antes de guardar para no sobrescribir datos.');
+      return;
+    }
+    if(data&&!cloudVersion){cloudVersion=data.updated_at;return}
+    const stamp=new Date().toISOString();
+    const {error:writeError}=await table.upsert({user_id:currentUser.id,payload:snapshot(),updated_at:stamp},{onConflict:'user_id'});
+    if(writeError)throw writeError;
+    cloudVersion=stamp;
+    say('Copia de seguridad sincronizada automáticamente · '+new Date(stamp).toLocaleTimeString('es-ES'));
+  }catch(e){say('Aviso de copia automática: '+e.message)}
+  finally{cloudSyncBusy=false;if(cloudSyncPending){cloudSyncPending=false;window.scheduleCardVaultCloudSync()}}
+}
+window.scheduleCardVaultCloudSync=()=>{
+  if(!currentUser||!cloudSyncEnabled)return;
+  cloudSyncPending=true;clearTimeout(cloudSyncTimer);
+  cloudSyncTimer=setTimeout(()=>{cloudSyncPending=false;autoCloudSync()},1800);
+};
  function say(t){message.textContent=t}
  function buttons(){const ok=!!currentUser;status.value=ok?'Conectado: '+(currentUser.email||'cuenta privada'):'No conectado';login.style.display=ok?'none':'inline-block';logout.style.display=ok?'inline-block':'none';save.disabled=load.disabled=!ok;save.textContent=cloudSyncEnabled?'Guardar copia · auto activa':'Guardar copia y activar auto'}
  function snapshot(){saveCollectionState();return {version:4,app:'CardVault',activeCollectionId,collectionStateStore,prices,favs,sales,watch,collectionItems,personalMarketRefs,gradedMarketRefs,exported_at:new Date().toISOString()}}
