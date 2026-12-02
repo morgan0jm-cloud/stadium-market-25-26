@@ -60,29 +60,35 @@ window.scheduleCardVaultCloudSync=()=>{
  window.uploadUserCardPhoto=async function(){
   const statusEl=document.getElementById('userCardPhotoStatus'),input=document.getElementById('userCardPhotoInput'),variantEl=document.getElementById('userCardPhotoVariant');
   if(!currentUser){if(statusEl)statusEl.textContent='Inicia sesión primero en Datos / exportar.';return}
-  const file=input?.files?.[0];if(!file){if(statusEl)statusEl.textContent='Selecciona una fotografía de cámara o galería.';return}
-  if(!file.type.startsWith('image/')){statusEl.textContent='El archivo debe ser una imagen.';return}
+  const files=Array.from(input?.files||[]);
+  if(!files.length){if(statusEl)statusEl.textContent='Selecciona una o varias fotografías.';return}
+  if(files.length>10){statusEl.textContent='Puedes subir hasta 10 fotos por lote.';return}
+  if(files.some(file=>!file.type.startsWith('image/')||file.size>25*1024*1024)){statusEl.textContent='Cada archivo debe ser una imagen de menos de 25 MB.';return}
   const variant=(variantEl?.value||'Base').trim()||'Base';
   let cardId=dbCardIdMap[currentCard];if(!cardId){await loadCardImagesFromSupabase();cardId=dbCardIdMap[currentCard]}
   if(!cardId){statusEl.textContent='No se ha podido identificar la carta. Prueba de nuevo.';return}
   const button=document.querySelector('button[onclick="uploadUserCardPhoto()"]');if(button)button.disabled=true;
+  let uploaded=0;
   try{
-   statusEl.textContent='Optimizando fotografía…';
-   const bitmap=await createImageBitmap(file);const max=1800,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
-   const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
-   const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
-   const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('No se pudo comprimir la imagen.')),'image/jpeg',0.84));
-   if(blob.size>5242880)throw new Error('La foto optimizada supera los 5 MB.');
-   const path=currentUser.id+'/'+cardId+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
-   statusEl.textContent='Subiendo foto privada…';
-   const {error:uploadError}=await client.storage.from('stadium-market-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(uploadError)throw uploadError;
-   const {error:insertError}=await client.schema('stadium_market').from('user_card_photos').insert({user_id:currentUser.id,card_id:cardId,variant,image_path:path});
-   if(insertError){await client.storage.from('stadium-market-photos').remove([path]);throw insertError}
+   for(let index=0;index<files.length;index++){
+    const file=files[index];statusEl.textContent='Optimizando foto '+(index+1)+' de '+files.length+'…';
+    const bitmap=await createImageBitmap(file);const max=1800,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+    const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('No se pudo comprimir '+file.name)),'image/jpeg',0.84));
+    if(blob.size>5242880)throw new Error('La foto '+file.name+' optimizada supera los 5 MB.');
+    const path=currentUser.id+'/'+cardId+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+    statusEl.textContent='Subiendo foto '+(index+1)+' de '+files.length+'…';
+    const {error:uploadError}=await client.storage.from('stadium-market-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(uploadError)throw uploadError;
+    const {error:insertError}=await client.schema('stadium_market').from('user_card_photos').insert({user_id:currentUser.id,card_id:cardId,variant,image_path:path});
+    if(insertError){await client.storage.from('stadium-market-photos').remove([path]);throw insertError}
+    uploaded++;
+   }
    input.value='';await window.loadUserCardPhotos(currentCard);
-  }catch(e){statusEl.textContent='No se pudo guardar la foto: '+e.message}
+   statusEl.textContent=uploaded+' foto(s) privada(s) guardada(s) correctamente.';
+  }catch(e){statusEl.textContent=(uploaded?uploaded+' foto(s) guardada(s). ':'')+'No se pudo completar el lote: '+e.message;await window.loadUserCardPhotos(currentCard)}
   finally{if(button)button.disabled=false}
- };
- window.deleteUserCardPhoto=async function(id,path){
+ };window.deleteUserCardPhoto=async function(id,path){
   id=decodeURIComponent(String(id));path=decodeURIComponent(String(path));
   if(!currentUser||!confirm('¿Eliminar esta fotografía privada?'))return;
   const statusEl=document.getElementById('userCardPhotoStatus');
