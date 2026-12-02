@@ -331,3 +331,21 @@ body{background:radial-gradient(ellipse at 12% -8%,rgba(36,105,117,.25),transpar
 .card-market-signal .cm-mini-refresh{grid-column:1/-1;width:100%;max-width:100%;min-width:0;min-height:36px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .cm-attribution{display:block;max-width:100%;line-height:1.4;overflow-wrap:anywhere;margin:2px 0 8px!important}
 @media(max-width:600px){.card-market-signal{grid-template-columns:repeat(2,minmax(0,1fr));margin:7px 0 5px;padding:9px;gap:9px}.card-market-signal b{font-size:13px}.card-market-signal .cm-mini-refresh{font-size:11px;padding:8px 10px}.cm-attribution{font-size:10px}}
+
+/* Semantic layout classes replacing static inline styles */
+.install-app-btn{display:none;margin-left:6px;padding:5px 8px}
+.pagination-row{margin:14px 0}
+.collection-toolbar{grid-template-columns:2fr 1fr}
+.collection-divider{border-color:var(--line);margin:18px 0}
+.market-view-heading-box{margin-bottom:12px}
+.market-reference-box{margin:10px 0}
+.stadium-market-links,.grading-result{margin-top:12px}
+.cloud-logout{display:none}
+.card-modal-actions{gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.btn-add-collection{flex:1 1 180px;border-color:#39765f;color:var(--green);font-weight:750}
+.btn-add-radar{flex:1 1 130px;border-color:#45617a;color:var(--blue);font-weight:750}
+.graded-market-panel{margin:10px 0}
+.graded-pricefields{margin-top:10px}
+.graded-url-label{grid-column:1/-1}
+.graded-save-btn{width:100%;margin-top:8px}
+.fee-pricefields{margin-top:12px}
