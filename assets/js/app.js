@@ -107,7 +107,7 @@ async function refreshCardSales(enc,force=false){
   const client=window.stadiumMarketSupabase;if(!client)throw new Error('El módulo de acceso todavía no está disponible.');
   const session=await client.auth.getSession();if(session.error)throw session.error;
   const token=session.data.session?.access_token;if(!token)throw new Error('Inicia sesión para consultar ventas cerradas.');
-  const response=await fetch(SUPABASE_URL+'/functions/v1/thecardapi-sales',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:c.name,number:c.code,productLine:activeCollection().product_line||activeCollection().name||'',season:activeCollection().season||'',graded:false})});
+  const response=await fetch(SUPABASE_URL+'/functions/v1/thecardapi-sales',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:c.name,number:c.code,productLine:activeCollection().product_line||activeCollection().name||'',section:c.section,graded:false})});
   const result=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(new Error(result.message||result.error||('Error HTTP '+response.status)),{status:response.status});
   cardSalesLiveCache[k]={...result,fetchedAt:Date.now()};
  }catch(e){cardSalesLiveCache[k]={sales:[],generatedAt:'',note:e.message,error:true,fetchedAt:Date.now()};}
