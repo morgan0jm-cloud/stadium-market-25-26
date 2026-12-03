@@ -16,7 +16,7 @@ Este informe parte del código del repositorio y de la base de datos (`stadium_m
 | `cloud-sync.js` | Login por enlace mágico, copia JSON v4 en `user_state`, sincronización automática con detección de conflicto, fotos privadas en `stadium-market-photos`. |
 | Edge Functions | `cardmarket-prices` (sin clave configurada) y `thecardapi-sales` (bloqueada por `THECARDAPI_PUBLIC_DISPLAY`). Ambas exigen sesión real y no asignan precio ante coincidencias ambiguas. |
 | PWA | `sw.js` + `manifest.webmanifest`. |
-| CI | `.github/workflows/extract-pwa.yml` extraía `Stadium_Market_25_26_PWA.zip`. |
+| CI | `.github/workflows/extract-pwa.yml` extraía `Stadium_Market_25_26_PWA.zip` (ambos eliminados del repositorio). |
 
 Flujo de datos: el catálogo local se pinta al instante; después se consultan `collections`, `cards`, `odds`, `card_images` y `market_observations` por REST con la clave publicable (solo lectura por RLS). Los datos del usuario viven en `localStorage` (por colección) y opcionalmente en `user_state`.
 
@@ -34,7 +34,7 @@ Flujo de datos: el catálogo local se pinta al instante; después se consultan `
 2. Nombres de variante no normalizados entre fuentes: las observaciones usan "Yellow /275", "Magenta Mini-Diamonds /399" o "Aqua Mini-Diamond /199", mientras la app ofrece "Yellow Refractor /275" o "Magenta Mini Diamonds /399". Sin un catálogo canónico no se pueden enlazar con fiabilidad.
 3. `market_observations`: 18 filas, todas `sold_comp_summary`; **17 en USD y 1 en EUR**. 10 enlazan a una ficha concreta de carta y 8 solo al catálogo general de Comps.
 4. Estado escrito de forma inconsistente: "Raw / sin gradear" (errata), "Raw / sin graduar" y "Ungraded".
-5. Índices únicos redundantes en `collections`: `(name, season)` y `(name, season, region)`.
+5. Índices únicos en `collections`: `(name, season)` y `(name, season, region)`. **Corrección:** no son redundantes. `(name, season)` es más estricto, y `region` distingue International / Real Madrid / FC Barcelona. Se mantienen los dos.
 6. 15 números de carta se repiten entre `Base` y `Members Only Image Variations` (mismo jugador). Es correcto según el checklist, pero confirma que **el número por sí solo no identifica la carta**: hace falta la sección.
 7. Cobertura de imágenes: 11 imágenes `official_preview` (Topps, Collectosk, SetChecklists) más 2 `image_url` en `cards`.
 
@@ -56,7 +56,7 @@ Flujo de datos: el catálogo local se pinta al instante; después se consultan `
 | 12 | El selector de variante de la ficha quedaba vacío. | Selector en blanco (internamente se guardaba "Base"). | Valor por defecto "Base". |
 | 13 | El laboratorio PSA comparaba el valor esperado neto con el raw bruto. | Sesgo a favor de graduar. | La venta raw también descuenta la comisión. |
 | 14 | El Service Worker servía JS/CSS desde la caché primero. | Si no se subía la versión, los usuarios se quedaban con código antiguo. | Red primero con respaldo en caché para offline. Caché `v73`. |
-| 15 | El workflow `extract-pwa.yml` se lanzaba al hacer push del ZIP. | El ZIP contiene un `index.html` monolítico antiguo (nov-2026): extraerlo **sobrescribiría la app actual**. | Solo ejecución manual, con comentario explicativo. El ZIP no se ha borrado. |
+| 15 | El workflow `extract-pwa.yml` se lanzaba al hacer push del ZIP. | El ZIP contiene un `index.html` monolítico antiguo (nov-2026): extraerlo **sobrescribiría la app actual**. | ZIP y workflow eliminados del repositorio (siguen en el historial de git). |
 | 16 | Botón con atributo `class` duplicado y estilos `<style>` en línea en `index.html`. | Reglas de estilo dispersas. | Estilos movidos a `cardvault.css`. |
 
 ## 4. Archivos modificados
@@ -120,7 +120,7 @@ Observation {
 - Solo las filas `exact` o `reviewed` entran en estadísticas. `probable` y `weak` van a una cola de revisión.
 - La UI ya separa tipos y monedas, y graduadas frente a no graduadas.
 
-## 7. Calidad de datos: identificación exacta (propuesta, no aplicada)
+## 7. Calidad de datos: identificación exacta (APLICADA el 2026-12-03)
 
 Una carta se identifica por **colección + temporada + sección + número + variante (paralelo y tirada) + graduación**. El jugador solo sirve como comprobación.
 
@@ -137,10 +137,19 @@ alter table stadium_market.market_observations
   add column if not exists verification_status text default 'reviewed',
   add column if not exists grader text, add column if not exists grade text;
 -- 3) Normalizar el estado ('Raw / sin gradear' → 'Raw / sin graduar') como UPDATE explícito y revisado.
--- 4) Eliminar el índice redundante collections_name_season_uq solo tras confirmar que (name, season, region) basta.
+-- 4) (Descartado) Los índices de collections no son redundantes; no se toca ninguno.
 ```
 
-No se ha aplicado porque poblar las variantes exige revisar a mano los alias (por ejemplo "Yellow /275" frente a "Yellow Refractor /275") y cambia datos de producción.
+Aplicada como migración `stadium_market_canonical_variants_and_observation_links` (solo en `stadium_market`; `public` intacto). Resultado verificado:
+
+- `card_variants`: **9.824 variantes canónicas para las 535 cartas** de la colección principal, generadas desde `odds` (checklist oficial) con tiradas. Columnas nuevas: `aliases`, `source`, `source_odds_name`. Base: 5.656 (101 cartas × 56). Chrome Autographs: 2.475.
+- `market_observations`: columnas `card_variant_id`, `match_level` (exact/probable/weak), `verification_status` (reviewed/pending_review/…), `grader`, `grade`.
+- Enlace de las 18 observaciones existentes:
+  - 5 `exact` / `reviewed`: variante clara y URL a la ficha de la carta.
+  - 6 `probable` / `pending_review`: el alias encaja ("Magenta Mini-Diamonds /399" → "Magenta Mini Diamonds /399", "RayWave Refractor" → "Ray Wave"…), pero la URL es de catálogo o el nombre difiere.
+  - 7 `weak` / `pending_review`: 5 Base con URL de catálogo general, y 2 ambiguas **sin enlazar**: "Yellow /275" puede ser Refractor o Mini Diamonds, y "Pink /250" puede ser Refractor, Wave o Mini Diamonds.
+- La errata "Raw / sin gradear" está corregida (0 filas restantes).
+- **Pendiente:** variantes de los Team Sets de Real Madrid y FC Barcelona. No se han generado porque no hay una fuente de odds verificada para ellos.
 
 ## 8. Limitaciones
 
@@ -151,8 +160,8 @@ No se ha aplicado porque poblar las variantes exige revisar a mano los alias (po
 ## 9. Mejoras pendientes, por prioridad
 
 1. Decidir la fuente de precios (§6) y solicitar el acceso a eBay Marketplace Insights.
-2. Aprobar y aplicar la migración de identidad de variantes (§7). Después, cola de revisión de coincidencias.
+2. Cola de revisión en la UI para las observaciones `pending_review` (§7), y variantes de los Team Sets cuando haya una fuente verificada.
 3. Prueba real de extremo a extremo: dos dispositivos, una cuenta, conflicto y restauración. Android físico.
 4. Modularizar `app.js` y sustituir `onclick` en línea por delegación de eventos.
 5. Historial de precios por carta (`price_history`) con gráfica, una vez haya una fuente fiable.
-6. Retirar del repositorio el ZIP obsoleto, si confirmas que no se necesita.
+6. ~~Retirar el ZIP obsoleto~~ (hecho).
