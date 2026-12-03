@@ -268,17 +268,17 @@ function renderMarket(){
  });
  const target=document.getElementById('marketHighlights');
  if(target)target.innerHTML=filtered.length?filtered.map(r=>{
-  const [section,code,name]=r.k.split('|'),specific=marketUrlIsCardSpecific(r.source_url);
+  const [section,code,name]=r.k.split('|'),specific=marketUrlIsCardSpecific(r.source_url),verified=r.personal||r.verification_status==='reviewed'&&r.match_level==='exact';
   const currency=['EUR','USD','GBP','CAD','AUD'].includes(r.currency)?r.currency:'EUR';
   const date=r.sale_date?new Date(r.sale_date+'T12:00:00').toLocaleDateString('es-ES'):'Fecha no indicada';
   return `<article class="market-observation-card">
-   <div class="market-observation-top"><span class="code">${esc(section)} · ${esc(code)}</span><span class="market-evidence ${specific?'direct':'summary'}">${esc(marketTypeLabel(r.observation_type))}${r.personal?' (manual)':''} · ${specific?'ficha de carta':'catálogo general'}</span></div>
+   <div class="market-observation-top"><span class="code">${esc(section)} · ${esc(code)}</span><span class="market-evidence ${specific?'direct':'summary'}">${esc(marketTypeLabel(r.observation_type))}${r.personal?' (manual)':''} · ${verified?'revisada exacta':r.verification_status==='pending_review'?'pendiente de revisión':specific?'enlace específico sin validar':'catálogo general'}</span></div>
    <b class="market-player">${esc(name)}</b><span class="market-variant">${esc(r.variant||'Variante no especificada')}</span>
    <strong class="market-observation-price">${Number(r.price).toLocaleString('es-ES',{style:'currency',currency})}</strong>
    <div class="market-observation-meta">${date} · ${r.observation_type==='sold_comp_summary'?Number(r.sample_count||1)+' venta(s) resumidas':r.observation_type==='sold_comp'?'1 venta':'no es venta cerrada'} · ${esc(r.condition||'Estado no indicado')}</div>
    <p class="source">${esc(r.source_name)} · ${esc(r.notes||'Sin notas adicionales.')}</p>
    ${safeMarketUrl(r.source_url)?`<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(r.source_url)}">${specific?'Abrir página de la carta':'Abrir catálogo de origen'}</a>`:'<small class="source">Sin enlace externo válido guardado.</small>'}
-   ${specific?'':'<small class="source">El enlace no permite comprobar esta operación individualmente. No usar como comparable de alta confianza.</small>'}${r.personal?'<button class="btn" type="button" onclick="deletePersonalMarketRef(\''+encKey(r.id)+'\')">Eliminar referencia privada</button>':''}
+   ${verified?'':'<small class="source">Esta referencia no está validada como coincidencia exacta y queda excluida de los cálculos de mercado.</small>'}${r.personal?'<button class="btn" type="button" onclick="deletePersonalMarketRef(\''+encKey(r.id)+'\')">Eliminar referencia privada</button>':''}
   </article>`;
  }).join(''):'<p class="empty">No hay observaciones que coincidan con ese filtro.</p>';
  const count=document.getElementById('marketFilterCount');if(count)count.textContent=filtered.length+' de '+all.length+' observaciones';populateMarketManualCard();
