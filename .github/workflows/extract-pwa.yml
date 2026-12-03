@@ -1,10 +1,8 @@
 name: Extract Stadium Market PWA ZIP
 
+# DESACTIVADO como disparador automático: el ZIP contiene una versión antigua (index.html monolítico de nov-2026)
+# y extraerlo sobrescribiría la aplicación modular actual. Solo se puede lanzar manualmente.
 on:
-  push:
-    paths:
-      - "Stadium_Market_25_26_PWA.zip"
-      - ".github/workflows/extract-pwa.yml"
   workflow_dispatch:
 
 permissions:
