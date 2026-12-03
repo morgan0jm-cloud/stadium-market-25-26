@@ -358,3 +358,10 @@ body{background:radial-gradient(ellipse at 12% -8%,rgba(36,105,117,.25),transpar
 .card-sale-result small{font-size:10px;color:var(--muted);line-height:1.35}
 .card-sale-result>b{font-size:13px;white-space:nowrap;align-self:start}
 .card-sale-result>a{grid-column:1/-1;font-size:11px;color:var(--blue)}
+
+/* Card sales match confidence — textual signal, never an identity guarantee */
+.sale-match{display:inline-flex;align-items:center;border-radius:4px;padding:2px 5px;font-weight:650}
+.sale-match.strong{background:rgba(34,160,100,.13);color:var(--success,#16845b)}
+.sale-match.possible{background:rgba(210,150,30,.14);color:var(--warning,#a36b08)}
+.sale-match.weak{background:rgba(130,130,130,.13);color:var(--muted)}
+.card-sales-live .cm-refresh:disabled{opacity:.6;cursor:not-allowed}
