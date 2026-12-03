@@ -390,3 +390,5 @@ body{background:radial-gradient(ellipse at 12% -8%,rgba(36,105,117,.25),transpar
 .card-market-signal>span:last-child{align-items:flex-end;text-align:right}
 .card-market-signal.empty>span:last-child{align-items:flex-start;text-align:left}
 .card-market-signal.empty b{white-space:normal}
+
+.tag.autograph-tag{border-color:#9c7af7;background:#241d3d;color:#d9c5ff}
