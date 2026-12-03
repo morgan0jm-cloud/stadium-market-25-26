@@ -129,7 +129,7 @@ function marketStatsFor(c){
  const personal=personalMarketRefs.filter(r=>r.cardKey===k&&(!r.collectionId||r.collectionId===activeCollectionId));
  // Observaciones externas: solo las enlazadas a la ficha concreta de la carta (verificables). Las de catálogo general se muestran pero no puntúan.
  const verifiedExternal=marketObservationsFor(c).filter(r=>marketUrlIsCardSpecific(r.source_url)&&r.verification_status==='reviewed'&&r.match_level==='exact');
- const all=verifiedExternal.concat(personal).filter(r=>String(r.variant||'Base').trim().toLowerCase()==='base'&&['sold_comp','sold_comp_summary'].includes(String(r.observation_type||''))&&/^[A-Z]{3}$/.test(String(r.currency||'').toUpperCase())&&!/\\b(psa|bgs|cgc|sgc|beckett)\\b/i.test(String(r.condition||''))&&Number(r.price)>0);
+ const all=verifiedExternal.concat(personal).filter(r=>String(r.variant||'Base').trim().toLowerCase()==='base'&&['sold_comp','sold_comp_summary'].includes(String(r.observation_type||''))&&/^[A-Z]{3}$/.test(String(r.currency||'').toUpperCase())&&!/\b(psa|bgs|cgc|sgc|beckett)\b/i.test(String(r.condition||''))&&Number(r.price)>0);
  if(!all.length)return null;
  // Nunca se mezclan ni convierten monedas: se usa la moneda con más referencias y se informa de las excluidas.
  const byCur={};all.forEach(r=>{const cur=String(r.currency).toUpperCase();(byCur[cur]||(byCur[cur]=[])).push(r)});
