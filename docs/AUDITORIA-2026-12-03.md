@@ -176,3 +176,14 @@ Aplicada como migración `stadium_market_canonical_variants_and_observation_link
   - Se crearán cuando haya un checklist oficial por carta.
 - Nota para el código de la app: en estas colecciones el aviso de `ciVariant` mostrará "Variantes del catálogo canónico · 1 registros" en lugar de "Solo se ofrece Base". Convendría tratar como "sin paralelos verificados" el caso en que la única variante es Base.
 - Revisión de las 13 observaciones pendientes: ver `docs/REVISION-OBSERVACIONES-2026-12-04.md` (comps.no no es accesible desde el entorno de Claude).
+
+## 11. Actualización 2026-12-04 (tarde): paralelos de Topps Chrome UEFA Club Competitions
+
+Fuente: PDFs oficiales aportados por el propietario, `26TUCC_ChromeChecklist_FINAL_v3.pdf` y `2025-26_Topps_Chrome_UCC_Odds_1.pdf`.
+
+- Checklist contrastado con la base de datos. Se han añadido 3 cartas de trofeo: CL-1, EL-1 y CO-1. El PDF no indica jugador, y así consta en `notes`. Total: 823 cartas.
+- Variantes: 25.264 en la colección. Cada subset recibe los paralelos que el PDF de cuotas le asigna; la Superfractor lleva `print_run = 1`. Ejemplo: Bellingham #64 tiene Base y 75 paralelos.
+- Cuotas: 1.261 filas en `stadium_market.odds`, en 11 configuraciones (Hobby, Jumbo, Value Box, Delight SE, Hanger Pack, Sapphire SE, Hongbao, Logofractor, Mega, FDI y FFNYC). `odds_denominator` = packs por carta.
+- Líneas de cuotas que no se han convertido en variantes porque sus cartas no están en el checklist: Club & Country, The Grail G1/G3, Starball Legends, Sapphire Selections, Infinite Sapphire, Big Apple FFNYC y Shooting for the Stars. Se quedan solo como cuotas.
+- Ficha de la app (petición directa del propietario): «Mi colección» pasa arriba y queda un único precio de compra por copia. El botón superior ya no añade copias sin avisar y se ocultan los paneles de proveedores sin activar. SW v88.
+- La prueba de humo `marketManualPrice` (vista Mercado) ya fallaba antes de estos cambios; queda pendiente para el código de la app.
