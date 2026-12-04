@@ -187,3 +187,19 @@ Fuente: PDFs oficiales aportados por el propietario, `26TUCC_ChromeChecklist_FIN
 - Líneas de cuotas que no se han convertido en variantes porque sus cartas no están en el checklist: Club & Country, The Grail G1/G3, Starball Legends, Sapphire Selections, Infinite Sapphire, Big Apple FFNYC y Shooting for the Stars. Se quedan solo como cuotas.
 - Ficha de la app (petición directa del propietario): «Mi colección» pasa arriba y queda un único precio de compra por copia. El botón superior ya no añade copias sin avisar y se ocultan los paneles de proveedores sin activar. SW v88.
 - La prueba de humo de `marketManualPrice` (vista Mercado) fallaba porque el formulario está dentro de un desplegable cerrado; la app no tenía el fallo, era la prueba. Corregida la prueba, las pruebas de humo pasan sin errores con `main` en v89.
+
+## 12. Actualización 2026-12-04: checklists oficiales de Real Madrid
+
+Fuente: PDFs oficiales aportados por el propietario.
+
+- **Topps Real Madrid Team Set 2025/26** (`CheckList_T26RTS_VERSION2.pdf`):
+  - Las 50 cartas base coinciden con las que ya estaban cargadas (nombres, subsets y rookies).
+  - Se añaden 25 Rainbow Flick (RF-1 a RF-25) y 47 autógrafos: 34 Base Cards Autograph Variation y 13 Bonafide Baller Autograph Variation.
+  - Total: 122 cartas.
+- **Nueva colección 2026/27 Topps Real Madrid Team Set** (`CheckList_T27Real_Madrid.pdf`):
+  - 24 First Team y 5 For The Badge.
+  - 10 Gold Vault Limited Edition.
+  - 10 autógrafos.
+  - Total: 49 cartas.
+- Ninguno de los dos PDFs publica paralelos ni cuotas, así que solo se crea la variante **Base**. Los paralelos se añadirán cuando haya un documento oficial de cuotas o paralelos.
+- Comprobado con el rol `anon`: las colecciones, cartas y variantes son visibles para la app.
