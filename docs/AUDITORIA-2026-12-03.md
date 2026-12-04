@@ -186,4 +186,4 @@ Fuente: PDFs oficiales aportados por el propietario, `26TUCC_ChromeChecklist_FIN
 - Cuotas: 1.261 filas en `stadium_market.odds`, en 11 configuraciones (Hobby, Jumbo, Value Box, Delight SE, Hanger Pack, Sapphire SE, Hongbao, Logofractor, Mega, FDI y FFNYC). `odds_denominator` = packs por carta.
 - Líneas de cuotas que no se han convertido en variantes porque sus cartas no están en el checklist: Club & Country, The Grail G1/G3, Starball Legends, Sapphire Selections, Infinite Sapphire, Big Apple FFNYC y Shooting for the Stars. Se quedan solo como cuotas.
 - Ficha de la app (petición directa del propietario): «Mi colección» pasa arriba y queda un único precio de compra por copia. El botón superior ya no añade copias sin avisar y se ocultan los paneles de proveedores sin activar. SW v88.
-- La prueba de humo `marketManualPrice` (vista Mercado) ya fallaba antes de estos cambios; queda pendiente para el código de la app.
+- La prueba de humo de `marketManualPrice` (vista Mercado) fallaba porque el formulario está dentro de un desplegable cerrado; la app no tenía el fallo, era la prueba. Corregida la prueba, las pruebas de humo pasan sin errores con `main` en v89.
