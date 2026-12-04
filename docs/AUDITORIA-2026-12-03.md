@@ -149,7 +149,7 @@ Aplicada como migración `stadium_market_canonical_variants_and_observation_link
   - 6 `probable` / `pending_review`: el alias encaja ("Magenta Mini-Diamonds /399" → "Magenta Mini Diamonds /399", "RayWave Refractor" → "Ray Wave"…), pero la URL es de catálogo o el nombre difiere.
   - 7 `weak` / `pending_review`: 5 Base con URL de catálogo general, y 2 ambiguas **sin enlazar**: "Yellow /275" puede ser Refractor o Mini Diamonds, y "Pink /250" puede ser Refractor, Wave o Mini Diamonds.
 - La errata "Raw / sin gradear" está corregida (0 filas restantes).
-- La app (SW v74) lee `match_level`/`verification_status`: solo las observaciones `exact` + `reviewed` entran en estadísticas y en la referencia base; el resto se muestra con la insignia "Pendiente de revisión". La revisión se hace en la base de datos (los clientes solo tienen permiso de lectura).
+- La app (en `main`, SW v79) lee `match_level`/`verification_status`: solo las observaciones `exact` + `reviewed` con ficha concreta entran en estadísticas y en la referencia base; el resto se muestra como pendiente de revisión. La revisión se hace en la base de datos (los clientes solo tienen permiso de lectura).
 - **Pendiente:** variantes de los Team Sets de Real Madrid y FC Barcelona. No se han generado porque no hay una fuente de odds verificada para ellos.
 
 ## 8. Limitaciones
