@@ -2,7 +2,7 @@
 
 > **Estado:** el propietario aprobó todo el 2026-12-04. Se aplicaron A1–A6 y C1–C5 (11 filas, ahora `exact` + `reviewed`). B1 y B2 siguen pendientes porque hay que elegir el paralelo concreto.
 
-Hay 13 filas de `stadium_market.market_observations` con `verification_status = 'pending_review'`. No entran en las estadísticas de la app hasta que se marquen como `exact` + `reviewed`.
+La revisión partió de 13 filas con `verification_status = 'pending_review'`: se aprobaron y enlazaron A1–A6 y C1–C5 (11 filas); B1 y B2 continúan pendientes. La consulta de estado del 2026-12-04 confirma 18 observaciones en total: 16 `reviewed` + `exact` y 2 `pending_review` + `weak`. Las 5 observaciones adicionales ya revisadas proceden de otras cargas de mercado, no de esta tanda.
 
 No se han podido comprobar desde el entorno de Claude porque comps.no no es accesible. Hay que abrir cada enlace y anotar la decisión.
 
@@ -34,7 +34,7 @@ No se han podido comprobar desde el entorno de Claude porque comps.no no es acce
 | C2 | Say Cheese SC-9 Lamine Yamal | 19,99 USD | 10-11 | | ✅ |
 | C3 | That UCL Feeling TUF-16 Erling Haaland | 10,50 USD | 17-11 | | ✅ |
 | C4 | That UCL Feeling TUF-7 Lionel Messi | 19,95 USD | 11-11 | | ✅ |
-| C5 | Warp Speed WS-14 Erling Haaland | 203,50 USD | 11-11 | ⚠️ Precio anómalo para un inserto Base: probablemente sea un paralelo o una venta graduada. Revisar antes de confirmar. | ✅ |
+| C5 | Warp Speed WS-14 Erling Haaland | 203,50 USD | 11-11 | ⚠️ Precio anómalo para un inserto Base: probablemente sea un paralelo o una venta graduada. Se aprobó el enlace a la carta Base, pero el importe sigue siendo atípico y no debe tratarse como una referencia representativa sin comprobar el comprobante. | ✅ |
 
 ## Cómo aplicar las decisiones
 
