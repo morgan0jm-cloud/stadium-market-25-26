@@ -203,3 +203,23 @@ Fuente: PDFs oficiales aportados por el propietario.
   - Total: 49 cartas.
 - Ninguno de los dos PDFs publica paralelos ni cuotas, así que solo se crea la variante **Base**. Los paralelos se añadirán cuando haya un documento oficial de cuotas o paralelos.
 - Comprobado con el rol `anon`: las colecciones, cartas y variantes son visibles para la app.
+
+## 13. Actualización 2026-12-04: numeración (print run) de Chrome UEFA Club Competitions
+
+- **Fuente:** tradingcardsapp.com, checklist «2025 Topps Chrome UEFA Club Competitions». Es una **fuente secundaria**, usada a petición del propietario, porque los PDF oficiales de Topps no incluyen la numeración. `robots.txt` permite `/checklists`. Los datos se tomaron de las respuestas de su propia API al cargar la página: 823 cartas y 315 combinaciones de set y paralelo, de las que 301 están numeradas. La numeración es coherente dentro de cada set.
+- **Aplicado:** 18.359 filas de `card_variants` (298 combinaciones de subset y variante) con `print_run`, `is_numbered=true` y la nota «Numeración: tradingcardsapp.com (fuente secundaria, a petición del propietario, 2026-12-04)» añadida a `source`.
+  - Ninguna fila tenía antes un `print_run` distinto del nuevo (0 conflictos). 743 ya tenían el mismo valor.
+- **Equivalencias de nombre** aplicadas solo cuando el color y el set coinciden:
+  - «Hongbao Green/Red (Foil)» → Green/Red Hongbao /9 y /8.
+  - «Starball X» (autógrafos) → X Starball.
+  - «UCL Logofractor Variation X Starball Refractor» (Power Players, Silenced, Wonderkids) → X Starball.
+  - En Black Lazer Autographs: «Black/X Lazer» → X; «Nightshade Lazer» → NightShade /1; «Red/Black Lazer» → Red /5.
+- **No se aplicó** (la fuente no los incluye o no está claro):
+  - Sapphire, tanto Base como autógrafos.
+  - Logofractor Starball del Base.
+  - «Starball Base Autos».
+  - Piece of Club History Superfractor.
+  - UCL Final Performers Autographs «Blue Refractor» (la fuente solo da Black /10, Red /5 y Superfractor).
+  - Frozenfractor (la fuente muestra «/-5», que no es válido).
+- **Verificado con el rol anon:** Bellingham #64 Blue Refractor /150; Doku PP-7, 19 paralelos; Williams-Barnett BU-LWB, 11 paralelos. Coinciden con las capturas de la web.
+- La tabla temporal `stadium_market._tca_stage` se creó y se borró. No se tocó el esquema `public`.
