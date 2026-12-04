@@ -44,7 +44,16 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}body{min-width:0}.wrap{wid
 @media(max-width:800px){.collection-grid{grid-template-columns:minmax(0,1fr)}.collection-card{padding:11px}.collection-card-head{grid-template-columns:68px minmax(0,1fr) 28px}.collection-thumb{width:68px;height:94px}.collection-card-title>b{font-size:15px}}
 
 /* Market evidence and price research */
-.market-toolbar{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);margin:12px 0 5px}
+.market-toolbar{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));margin:12px 0 5px}
+#marketHighlights{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.market-entry-details>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:2px 0}
+.market-entry-details>summary::-webkit-details-marker{display:none}
+.market-entry-details>summary::after{content:'＋';font-size:20px;color:var(--green);font-weight:700;flex:0 0 auto}
+.market-entry-details[open]>summary::after{content:'−'}
+.market-entry-details>summary>span{font-weight:750}
+.market-entry-details>summary>small{color:var(--muted);font-size:11px;text-align:right}
+.market-entry-form{padding-top:10px}
+.market-entry-form>.pricefields{margin-top:8px}
 .market-observation-card{min-width:0;background:linear-gradient(155deg,#172936,#101922);border:1px solid var(--line);border-radius:15px;padding:13px;display:flex;flex-direction:column;gap:7px}
 .market-observation-top{display:flex;justify-content:space-between;align-items:center;gap:7px}
 .market-evidence{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:4px 7px;border-radius:20px;font-size:10px;font-weight:750}
@@ -62,7 +71,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}body{min-width:0}.wrap{wid
 .market-modal-observation>a{font-size:11px;color:var(--blue);grid-column:1/-1}
 .market-modal-observation .market-evidence{grid-column:1/-1}
 .market-no-data{margin:8px 0;padding:10px}
-@media(max-width:800px){.market-toolbar{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.market-toolbar{grid-template-columns:minmax(0,1fr)}#marketHighlights{grid-template-columns:minmax(0,1fr)}.market-entry-details>summary{align-items:flex-start;flex-wrap:wrap}.market-entry-details>summary>small{text-align:left}}
 
 /* Collection editor modal */
 #collectionEditModal{z-index:2200}
