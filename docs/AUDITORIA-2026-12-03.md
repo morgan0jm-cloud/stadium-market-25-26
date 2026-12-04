@@ -166,3 +166,13 @@ Aplicada como migración `stadium_market_canonical_variants_and_observation_link
 4. Modularizar `app.js` y sustituir `onclick` en línea por delegación de eventos.
 5. Historial de precios por carta (`price_history`) con gráfica, una vez haya una fuente fiable.
 6. ~~Retirar el ZIP obsoleto~~ (hecho).
+
+## 10. Actualización 2026-12-04: variantes de Team Sets y Club Competitions
+
+- Se ha creado solo la variante **Base** para las 920 cartas de *Topps Real Madrid Team Set* (50), *Topps FC Barcelona Team Set* (50) y *Topps Chrome UEFA Club Competitions* (820). Es la única variante segura sin checklist oficial. `source` lo indica.
+- **Los paralelos no se han creado.** Las fuentes públicas no coinciden en la escala de paralelos de los Team Sets:
+  - Topps solo publica garantías por caja: 3 Halo, 1 Static y 2 numerados.
+  - Cartophilic, Fanter, Miao y Dennis the Ripper difieren en los tramos /250, /199 y /5, y en qué subsets llevan paralelos.
+  - Se crearán cuando haya un checklist oficial por carta.
+- Nota para el código de la app: en estas colecciones el aviso de `ciVariant` mostrará "Variantes del catálogo canónico · 1 registros" en lugar de "Solo se ofrece Base". Convendría tratar como "sin paralelos verificados" el caso en que la única variante es Base.
+- Revisión de las 13 observaciones pendientes: ver `docs/REVISION-OBSERVACIONES-2026-12-04.md` (comps.no no es accesible desde el entorno de Claude).
