@@ -4,7 +4,7 @@
 
 La revisión partió de 13 filas con `verification_status = 'pending_review'`: se aprobaron y enlazaron A1–A6 y C1–C5 (11 filas); B1 y B2 continúan pendientes. La consulta de estado del 2026-12-04 confirma 18 observaciones en total: 16 `reviewed` + `exact` y 2 `pending_review` + `weak`. Las 5 observaciones adicionales ya revisadas proceden de otras cargas de mercado, no de esta tanda.
 
-No se han podido comprobar desde el entorno de Claude porque comps.no no es accesible. Hay que abrir cada enlace y anotar la decisión.
+La sesión de Claude no pudo acceder a comps.no. A1–A6 y C1–C5 se aplicaron siguiendo la aprobación expresa del propietario; por tanto, el estado `reviewed` refleja esa decisión y no una comprobación independiente de cada venta. B1 y B2 no se deben resolver sin identificar el paralelo exacto.
 
 **Leyenda de decisión:** ✅ confirmar (pasa a `exact`/`reviewed`) · ✏️ corregir la variante · ❌ rechazar (`rejected`).
 
@@ -40,4 +40,4 @@ No se han podido comprobar desde el entorno de Claude porque comps.no no es acce
 
 Claude aplica las decisiones en la base de datos cuando se las indiques; por ejemplo: "A1–A6 ✅, B1 Yellow Refractor, C5 ❌". Cada fila confirmada pasa a `match_level = 'exact'`, `verification_status = 'reviewed'` y queda enlazada a su variante canónica.
 
-Las filas del catálogo general no tienen comprobante individual. Si se confirman, es con la palabra de quien revisó la fuente.
+Las filas del catálogo general no tienen comprobante individual. Si se confirman, es con la palabra de quien revisó la fuente. La aprobación confirma el enlace de la observación a la carta/variante indicada, no garantiza que el precio sea una referencia de mercado representativa. En especial, C5 (203,50 USD para WS-14 Base) sigue marcado como importe atípico.
