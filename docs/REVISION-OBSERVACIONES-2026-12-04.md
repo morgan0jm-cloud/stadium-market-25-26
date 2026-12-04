@@ -1,5 +1,7 @@
 # Revisión de observaciones de mercado pendientes (2026-12-04)
 
+> **Estado:** el propietario aprobó todo el 2026-12-04. Se aplicaron A1–A6 y C1–C5 (11 filas, ahora `exact` + `reviewed`). B1 y B2 siguen pendientes porque hay que elegir el paralelo concreto.
+
 Hay 13 filas de `stadium_market.market_observations` con `verification_status = 'pending_review'`. No entran en las estadísticas de la app hasta que se marquen como `exact` + `reviewed`.
 
 No se han podido comprobar desde el entorno de Claude porque comps.no no es accesible. Hay que abrir cada enlace y anotar la decisión.
@@ -10,12 +12,12 @@ No se han podido comprobar desde el entorno de Claude porque comps.no no es acce
 
 | # | Carta | Nombre en la fuente | Variante canónica propuesta | Precio | Fecha | Enlace | Decisión |
 |---|---|---|---|---|---|---|---|
-| A1 | Base #30 Lamine Yamal | Blue Green Electric /140 | Blue/Green Electric Charge /140 | 200,00 USD | 18-11 | catálogo general | |
-| A2 | Base #36 Lionel Messi | Aqua Mini-Diamond /199 | Aqua Mini Diamonds /199 | 115,50 USD | 08-11 | catálogo general | |
-| A3 | Base #55 Erling Haaland | Magenta Mini-Diamonds /399 | Magenta Mini Diamonds /399 | 9,43 USD | 16-11 | catálogo general | |
-| A4 | Base #55 Erling Haaland | RayWave Refractor | Ray Wave | 6,00 USD | 17-11 | [ficha](https://comps.no/kort/2025-26-topps-stadium-club-chrome-ucl/erling-haaland-2025-26-stadium-club-chrome-ucl-55-raywave-refractor-254063) | |
-| A5 | Base #60 Kevin de Bruyne | Aqua Wave Refractor /199 | Aqua Wave /199 | 5,00 USD | 23-11 | catálogo general | |
-| A6 | Base #95 Diego Maradona | Aqua Wave Refractor /199 | Aqua Wave /199 | 19,95 USD | 15-11 | catálogo general | |
+| A1 | Base #30 Lamine Yamal | Blue Green Electric /140 | Blue/Green Electric Charge /140 | 200,00 USD | 18-11 | catálogo general | ✅ |
+| A2 | Base #36 Lionel Messi | Aqua Mini-Diamond /199 | Aqua Mini Diamonds /199 | 115,50 USD | 08-11 | catálogo general | ✅ |
+| A3 | Base #55 Erling Haaland | Magenta Mini-Diamonds /399 | Magenta Mini Diamonds /399 | 9,43 USD | 16-11 | catálogo general | ✅ |
+| A4 | Base #55 Erling Haaland | RayWave Refractor | Ray Wave | 6,00 USD | 17-11 | [ficha](https://comps.no/kort/2025-26-topps-stadium-club-chrome-ucl/erling-haaland-2025-26-stadium-club-chrome-ucl-55-raywave-refractor-254063) | ✅ |
+| A5 | Base #60 Kevin de Bruyne | Aqua Wave Refractor /199 | Aqua Wave /199 | 5,00 USD | 23-11 | catálogo general | ✅ |
+| A6 | Base #95 Diego Maradona | Aqua Wave Refractor /199 | Aqua Wave /199 | 19,95 USD | 15-11 | catálogo general | ✅ |
 
 ## B. Ambiguas: la variante tiene más de un candidato y no está enlazada
 
@@ -28,11 +30,11 @@ No se han podido comprobar desde el entorno de Claude porque comps.no no es acce
 
 | # | Carta | Precio | Fecha | Nota | Decisión |
 |---|---|---|---|---|---|
-| C1 | Base #55 Erling Haaland | 5,50 USD | 20-11 | | |
-| C2 | Say Cheese SC-9 Lamine Yamal | 19,99 USD | 10-11 | | |
-| C3 | That UCL Feeling TUF-16 Erling Haaland | 10,50 USD | 17-11 | | |
-| C4 | That UCL Feeling TUF-7 Lionel Messi | 19,95 USD | 11-11 | | |
-| C5 | Warp Speed WS-14 Erling Haaland | 203,50 USD | 11-11 | ⚠️ Precio anómalo para un inserto Base: probablemente sea un paralelo o una venta graduada. Revisar antes de confirmar. | |
+| C1 | Base #55 Erling Haaland | 5,50 USD | 20-11 | | ✅ |
+| C2 | Say Cheese SC-9 Lamine Yamal | 19,99 USD | 10-11 | | ✅ |
+| C3 | That UCL Feeling TUF-16 Erling Haaland | 10,50 USD | 17-11 | | ✅ |
+| C4 | That UCL Feeling TUF-7 Lionel Messi | 19,95 USD | 11-11 | | ✅ |
+| C5 | Warp Speed WS-14 Erling Haaland | 203,50 USD | 11-11 | ⚠️ Precio anómalo para un inserto Base: probablemente sea un paralelo o una venta graduada. Revisar antes de confirmar. | ✅ |
 
 ## Cómo aplicar las decisiones
 
