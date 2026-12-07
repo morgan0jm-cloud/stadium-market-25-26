@@ -398,7 +398,7 @@ let priceFinderCard=null;
 function renderPriceFinderSelection(){
  const note=document.getElementById('priceFinderSelected'),select=document.getElementById('priceFinderVariant');
  if(!note||!select)return;
- if(priceFinderCard){note.textContent='Carta del catálogo: '+priceFinderCard.name+' · '+priceFinderCard.section+' · '+priceFinderCard.code+' · '+(priceFinderCard.team||'');select.disabled=false;populateVariantSelect('priceFinderVariant',priceFinderCard,'Base')}
+ if(priceFinderCard){note.textContent='Carta del catálogo: '+priceFinderCard.name+' · '+priceFinderCard.section+' · '+priceFinderCard.code+' · '+(priceFinderCard.team||'');select.disabled=false;const records=Array.isArray(priceFinderCard.variants)?priceFinderCard.variants:[],options=cardVariantOptions(priceFinderCard),groups=new Map();options.forEach(name=>{const raw=records.find(v=>String(v.variant_name||'').trim().toLowerCase()===name.toLowerCase())||null,record=variantMetadataOverride(priceFinderCard,raw),group=record?variantFamilyLabel(record,record.display_name||name,priceFinderCard):'Sin verificar · registro anterior';if(!groups.has(group))groups.set(group,[]);groups.get(group).push({name,record})});select.innerHTML=[...groups.entries()].map(([group,items])=>'<optgroup label=\"'+esc(group)+'\">'+items.map(({name,record})=>'<option value=\"'+esc(name)+'\">'+esc(record?variantDisplayName(record):name)+'</option>').join('')+'</optgroup>').join('');select.value=options.includes('Base')?'Base':(options[0]||'Base')}
  else{note.textContent='Búsqueda libre: no se ha seleccionado una carta del catálogo. Puedes buscar por jugador, colección, número y variante.';select.disabled=true;select.innerHTML='<option value="Base">Base</option>'}
 }
 function priceFinderSuggest(){
@@ -446,7 +446,7 @@ function runPriceFinder(){
  const typed=String(input?.value||'').trim();if(!typed){target.innerHTML='<p class="empty">Escribe el nombre o número de la carta que quieres valorar.</p>';return}
  const variant=(String(customEl?.value||'').trim()||(priceFinderCard?variantEl.value:'Base'));
  const condition=conditionEl?.value||'Raw / sin graduar',margin=Math.min(50,Math.max(0,Number(marginEl?.value)||0));
- const col=activeCollection(),query=priceFinderCard?queryCard(priceFinderCard)+' '+variant:((col.season||'')+' Topps '+(col.product_line||col.name||'')+' '+typed+' '+variant);
+ const setHint=String(document.getElementById('priceFinderSet')?.value||'').trim(),query=priceFinderCard?queryCard(priceFinderCard)+' '+variant:([setHint,typed,variant].filter(Boolean).join(' '));
  const links=priceFinderLinks(query);
  const rows=priceFinderComparableRows(priceFinderCard,variant,condition),median=priceFinderMedian(rows.map(r=>r.price));
  const money=n=>Number(n).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
@@ -463,7 +463,7 @@ function priceFinderAddToRadar(cardKey,maxPrice){
 }
 function clearPriceFinder(){
  priceFinderCard=null;
- for(const id of ['priceFinderSearch','priceFinderCustomVariant']){const el=document.getElementById(id);if(el)el.value=''}
+ for(const id of ['priceFinderSearch','priceFinderCustomVariant','priceFinderSet']){const el=document.getElementById(id);if(el)el.value=''}
  const suggestions=document.getElementById('priceFinderSuggestions');if(suggestions){suggestions.hidden=true;suggestions.innerHTML=''}
  const condition=document.getElementById('priceFinderCondition');if(condition)condition.value='Raw / sin graduar';
  const margin=document.getElementById('priceFinderMargin');if(margin)margin.value='15';
