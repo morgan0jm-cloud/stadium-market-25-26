@@ -424,3 +424,33 @@ body{background:radial-gradient(ellipse at 12% -8%,rgba(36,105,117,.25),transpar
 .odds-matrix td:not(:first-child){font-variant-numeric:tabular-nums;text-align:center;min-width:76px}
 .odds-empty{text-align:center!important;padding:20px!important;color:var(--muted)}
 @media(max-width:600px){.odds-matrix{font-size:11px}.odds-matrix th,.odds-matrix td{padding:8px}.odds-matrix th:first-child,.odds-matrix td:first-child{min-width:190px;max-width:210px}}
+
+/* v103 — buscador de valoración y enlaces de compra */
+.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+.price-finder-hero{margin:12px 0}
+.price-finder-search-label{display:block;font-weight:700;margin:12px 0 8px}
+.price-finder-search-label input{margin-top:6px}
+.price-finder-suggestions{margin:-2px 0 10px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#101b25;max-height:300px;overflow-y:auto}
+.price-finder-suggestion{display:flex;width:100%;flex-direction:column;gap:3px;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
+.price-finder-suggestion:hover{background:#1b3040}
+.price-finder-suggestion small{color:var(--muted)}
+.price-finder-fields{margin:12px 0}
+.price-finder-fields small{display:block;margin-top:5px}
+.price-finder-actions{margin-top:12px;flex-wrap:wrap}
+.price-finder-actions>*{min-width:0}
+.price-finder-result{margin:12px 0 80px}
+.price-finder-result>.box{padding:14px}
+.price-finder-price-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.price-finder-price-grid span{display:flex;flex-direction:column;gap:4px;padding:10px 8px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.price-finder-price-grid small{color:var(--muted);font-size:11px}
+.price-finder-price-grid strong{font-size:15px;overflow-wrap:anywhere}
+.price-finder-recommendation{display:flex;flex-direction:column;gap:5px;padding:13px;margin:12px 0;border:1px solid #326c58;border-radius:12px;background:#102b25}
+.price-finder-recommendation small,.price-finder-recommendation span{color:#b4d7c8;font-size:12px}
+.price-finder-recommendation strong{font-size:28px;color:#8ef0c2}
+.price-finder-marketplaces{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.price-finder-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.price-finder-links a{display:block;padding:10px;border:1px solid var(--line);border-radius:9px;text-decoration:none;color:var(--blue);font-size:12px;text-align:center;overflow-wrap:anywhere}
+.price-finder-links a:hover{background:#142b3a}
+.price-finder-no-data{padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+.price-finder-no-data b{color:#ffd58a}
+@media(max-width:420px){.bottom-nav{gap:1px;padding:4px}.nav-item{font-size:9px}.nav-icon{font-size:17px}.price-finder-fields{grid-template-columns:1fr}.price-finder-price-grid strong{font-size:13px}}
