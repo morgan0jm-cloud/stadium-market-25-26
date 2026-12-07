@@ -422,13 +422,13 @@ function priceFinderLinks(query){
  ];
  return '<div class="price-finder-links">'+links.map(([label,url])=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+label+' ↗</a>').join('')+'</div>';
 }
-function priceFinderComparableRows(card,variant,condition){
+function priceFinderComparableRows(card,variant,condition,currency='auto'){
  if(!card)return [];
  const rows=(marketObservationMap[key(card)]||[]).filter(r=>{
   const sameVariant=String(r.variant||'Base').trim().toLocaleLowerCase('es')===String(variant||'Base').trim().toLocaleLowerCase('es');
   const sold=['sold_comp','sold_comp_summary'].includes(r.observation_type);
   const exact=r.verification_status==='reviewed'&&r.match_level==='exact';
-  const eur=String(r.currency||'EUR').toUpperCase()==='EUR';
+  const rowCurrency=String(r.currency||'EUR').toUpperCase(),currencyOk=currency==='auto'||rowCurrency===currency;
   const price=Number(r.price)>0;
   let sameCondition=false;
   if(condition==='Raw / sin graduar')sameCondition=!r.grader&&!r.grade&&(!r.condition||/raw|sin graduar|nm|near mint/i.test(String(r.condition)));
@@ -436,7 +436,7 @@ function priceFinderComparableRows(card,variant,condition){
   else if(condition==='PSA 9')sameCondition=String(r.grader||'').toUpperCase()==='PSA'&&String(r.grade||'')==='9';
   else sameCondition=!!r.grader;
   const recent=!r.sale_date||((Date.now()-new Date(r.sale_date+'T23:59:59').getTime())<=365*86400000);
-  return sameVariant&&sold&&exact&&eur&&price&&sameCondition&&recent;
+  return sameVariant&&sold&&exact&&currencyOk&&price&&sameCondition&&recent;
  }).sort((a,b)=>Number(a.price)-Number(b.price));
  return rows;
 }
@@ -448,11 +448,11 @@ function runPriceFinder(){
  const condition=conditionEl?.value||'Raw / sin graduar',margin=Math.min(50,Math.max(0,Number(marginEl?.value)||0));
  const setHint=String(document.getElementById('priceFinderSet')?.value||'').trim(),query=priceFinderCard?queryCard(priceFinderCard)+' '+variant:([setHint,typed,variant].filter(Boolean).join(' '));
  const links=priceFinderLinks(query);
- const rows=priceFinderComparableRows(priceFinderCard,variant,condition),median=priceFinderMedian(rows.map(r=>r.price));
- const money=n=>Number(n).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+ let currency=document.getElementById('priceFinderCurrency')?.value||'auto';let rows=priceFinderComparableRows(priceFinderCard,variant,condition,currency);if(currency==='auto'&&rows.length){const counts={};rows.forEach(r=>{const code=String(r.currency||'EUR').toUpperCase();counts[code]=(counts[code]||0)+1});currency=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];rows=rows.filter(r=>String(r.currency||'EUR').toUpperCase()===currency)}const median=priceFinderMedian(rows.map(r=>r.price));
+ const money=n=>Number(n).toLocaleString('es-ES',{style:'currency',currency:currency==='auto'?'EUR':currency});
  const count=rows.reduce((n,r)=>n+Math.max(1,Number(r.sample_count)||1),0);
  const newest=rows.map(r=>r.sale_date).filter(Boolean).sort().at(-1)||'';
- const comparableHtml=rows.length?'<div class="price-finder-comparables"><b>Ventas cerradas comparables</b><div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(Number(rows[0].price))+'</strong></span><span><small>Mediana</small><strong>'+money(median)+'</strong></span><span><small>Máximo</small><strong>'+money(Number(rows[rows.length-1].price))+'</strong></span></div><p class="source">'+rows.length+' registros exactos · '+count+' ventas/muestras declaradas · '+(newest?'última fecha: '+esc(newest):'fecha no disponible')+' · EUR · mismo paralelo y estado compatible.</p><div class="price-finder-recommendation"><small>Tu precio máximo orientativo · margen de seguridad '+margin+'%</small><strong>'+money(median*(1-margin/100))+'</strong><span>Calculado sobre la mediana de ventas cerradas comparables, no sobre anuncios activos.</span></div>'+(priceFinderCard?'<button type="button" class="btn" onclick="priceFinderAddToRadar('+JSON.stringify(key(priceFinderCard)).replaceAll('"','&quot;')+','+(median*(1-margin/100)).toFixed(2)+')">Añadir al Radar con este máximo</button>':'')+'</div>':'<div class="price-finder-no-data"><b>No hay suficientes ventas verificadas para calcular un máximo fiable.</b><p class="source">No vamos a inventar una tasación ni a utilizar anuncios activos como ventas. Abre los enlaces, comprueba año, número, variante, estado y moneda; si encuentras una venta, podrás guardar la referencia en Mercado.</p></div>';
+ const comparableHtml=rows.length?'<div class="price-finder-comparables"><b>Ventas cerradas comparables</b><div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(Number(rows[0].price))+'</strong></span><span><small>Mediana</small><strong>'+money(median)+'</strong></span><span><small>Máximo</small><strong>'+money(Number(rows[rows.length-1].price))+'</strong></span></div><p class="source">'+rows.length+' registros exactos · '+count+' ventas/muestras declaradas · '+(newest?'última fecha: '+esc(newest):'fecha no disponible')+' · moneda original '+esc(currency)+' · mismo paralelo y estado compatible.</p><div class="price-finder-sales-list">'+rows.map(r=>'<div><span>'+esc(r.source_name||'Fuente')+' · '+esc(r.sale_date||'Fecha no indicada')+'</span><b>'+money(Number(r.price))+'</b></div>').join('')+'</div><div class="price-finder-recommendation"><small>Tu precio máximo orientativo · margen de seguridad '+margin+'%</small><strong>'+money(median*(1-margin/100))+'</strong><span>Calculado sobre la mediana de ventas cerradas comparables, no sobre anuncios activos.</span></div>'+(priceFinderCard?'<button type="button" class="btn" onclick="priceFinderAddToRadar('+JSON.stringify(key(priceFinderCard)).replaceAll('"','&quot;')+','+(median*(1-margin/100)).toFixed(2)+')">Añadir al Radar con este máximo</button>':'')+'</div>':'<div class="price-finder-no-data"><b>No hay suficientes ventas verificadas para calcular un máximo fiable.</b><p class="source">No vamos a inventar una tasación ni a utilizar anuncios activos como ventas. Abre los enlaces, comprueba año, número, variante, estado y moneda; si encuentras una venta, podrás guardar la referencia en Mercado.</p></div>';
  const image=priceFinderCard?photoHTML(priceFinderCard,true):'';
  target.innerHTML='<div class="box"><h3>'+esc(priceFinderCard?priceFinderCard.name:typed)+'</h3><p class="source">'+esc(priceFinderCard?priceFinderCard.section+' · '+priceFinderCard.code+' · '+(priceFinderCard.team||''):'Búsqueda externa · carta no identificada en el catálogo activo')+' · '+esc(variant)+' · '+esc(condition)+'</p>'+image+comparableHtml+'<div class="price-finder-marketplaces"><b>Buscar precios y ofertas</b><p class="source">Los enlaces abren búsquedas externas; verifica que el resultado sea exactamente la misma carta.</p>'+links+'</div></div>';
 }
@@ -466,7 +466,7 @@ function clearPriceFinder(){
  for(const id of ['priceFinderSearch','priceFinderCustomVariant','priceFinderSet']){const el=document.getElementById(id);if(el)el.value=''}
  const suggestions=document.getElementById('priceFinderSuggestions');if(suggestions){suggestions.hidden=true;suggestions.innerHTML=''}
  const condition=document.getElementById('priceFinderCondition');if(condition)condition.value='Raw / sin graduar';
- const margin=document.getElementById('priceFinderMargin');if(margin)margin.value='15';
+ const margin=document.getElementById('priceFinderMargin');if(margin)margin.value='15';const currency=document.getElementById('priceFinderCurrency');if(currency)currency.value='auto';
  const result=document.getElementById('priceFinderResult');if(result)result.innerHTML='';
  renderPriceFinderSelection();
 }
