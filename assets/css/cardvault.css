@@ -454,3 +454,5 @@ body{background:radial-gradient(ellipse at 12% -8%,rgba(36,105,117,.25),transpar
 .price-finder-no-data{padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:10px}
 .price-finder-no-data b{color:#ffd58a}
 @media(max-width:420px){.bottom-nav{gap:1px;padding:4px}.nav-item{font-size:9px}.nav-icon{font-size:17px}.price-finder-fields{grid-template-columns:1fr}.price-finder-price-grid strong{font-size:13px}}
+
+.price-finder-sales-list{margin:8px 0;border-top:1px solid var(--line)}.price-finder-sales-list>div{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:11px}.price-finder-sales-list span{color:var(--muted);overflow-wrap:anywhere}.price-finder-sales-list b{white-space:nowrap}
