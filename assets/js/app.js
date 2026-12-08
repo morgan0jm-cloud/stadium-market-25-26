@@ -410,16 +410,19 @@ function renderPriceFinderSelection(){
    if(!groups.has(group))groups.set(group,[]);
    groups.get(group).push({name,record});
   });
-  const previous=select.value;
+  const cardIdentity=[priceFinderCard.collectionId,priceFinderCard.section,priceFinderCard.code,priceFinderCard.name].join('|');
+  const previous=select.dataset.cardIdentity===cardIdentity?select.value:'';
   select.innerHTML=[...groups.entries()].map(([group,items])=>'<optgroup label="'+esc(group)+'">'+items.map(({name,record})=>'<option value="'+esc(name)+'">'+esc(record?variantDisplayName(record):name)+'</option>').join('')+'</optgroup>').join('');
   const chosen=options.includes(previous)?previous:(options.includes('Base')?'Base':(options[0]||'Base'));
   select.value=chosen;
+  select.dataset.cardIdentity=cardIdentity;
   select.disabled=options.length<=1;
   if(label)label.hidden=options.length<=1;
   note.textContent='Carta del catálogo: '+priceFinderCard.name+' · '+priceFinderCard.section+' · '+priceFinderCard.code+' · '+(priceFinderCard.team||'')+(options.length<=1?' · Variante: '+chosen:'');
  }else{
   note.textContent='Búsqueda libre: los resultados se mostrarán como pistas, sin calcular una tasación automática. Para valorar con filtros exactos, selecciona una carta del catálogo.';
   select.disabled=true;
+  delete select.dataset.cardIdentity;
   select.innerHTML='<option value="Base">Base</option>';
   if(label)label.hidden=true;
  }
