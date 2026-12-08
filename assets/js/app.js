@@ -505,7 +505,7 @@ async function priceFinderLiveSales(){
  const col=priceFinderCard?collectionCatalog.find(x=>x.id===priceFinderCard.collectionId)||activeCollection():activeCollection();
  const season=String(col?.season||'').trim();
  const brand=String(col?.brand||'Topps').trim();
- const product=String(col?.product_line||col?.name||'').replace(/^\\d{4}\\/\\d{2}\\s*/,'').replace(/^Topps\\s+/i,'').trim();
+ const product=String(col?.product_line||col?.name||'').replace(/^\d{4}\/\d{2}\s*/,'').replace(/^Topps\s+/i,'').trim();
  const broadName=priceFinderCard?priceFinderCard.name:typed.split(/[·|]/)[0].trim();
  let query=priceFinderCard?[broadName,season,brand,product].filter(Boolean).join(' '):[setHint,typed].filter(Boolean).join(' ');
  if(variant&&variant.toLowerCase()!=='base')query+=' '+variant;
@@ -523,7 +523,7 @@ async function priceFinderLiveSales(){
   }
   if(!response.ok){target.innerHTML='<div class="box"><b>'+esc(result.error||'No se pudo consultar la fuente.')+'</b>'+(result.code==='API_NOT_CONFIGURED'?'<p class="source">La conexión necesita una clave gratuita de ReefAPI configurada de forma privada en el servidor. No introduzcas ninguna clave en esta pantalla.</p>':'')+'</div>';return}
   const sales=Array.isArray(result.sales)?result.sales:[];
-  const norm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   if(!priceFinderCard){
    const money=(n,c)=>Number(n).toLocaleString('es-ES',{style:'currency',currency:c||'EUR'});
    target.innerHTML='<div class="box"><h3>Resultados para revisar</h3><p class="source">'+sales.length+' anuncios/ventas recibidos para «'+esc(query)+'». Como no se ha seleccionado una carta concreta del catálogo, no calculamos mediana ni precio máximo para evitar mezclar temporadas, números y variantes.</p>'+(sales.length?'<div class="price-finder-sales-list">'+sales.map(s=>'<div><span>'+esc(s.title||'Sin título')+' · '+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency)+'</b></div>').join('')+'</div>':'<p class="empty">No se han encontrado resultados. Prueba con el nombre completo del jugador y la colección.</p>')+'</div>';
@@ -531,8 +531,8 @@ async function priceFinderLiveSales(){
   }
   const wantedName=norm(priceFinderCard.name);
   const wantedCode=String(priceFinderCard.code||'').trim();
-  const seasonMatch=season.match(/(20\\d{2})\\s*[/–-]\\s*(\\d{2,4})/);
-  const seasonRegex=seasonMatch?new RegExp(seasonMatch[1]+'\\\\s*[-/]\\\\s*'+seasonMatch[2].slice(-2),'i'):null;
+  const seasonMatch=season.match(/(20\d{2})\s*[/–-]\s*(\d{2,4})/);
+  const seasonRegex=seasonMatch?new RegExp(seasonMatch[1]+'\\s*[-/]\\s*'+seasonMatch[2].slice(-2),'i'):null;
   const collectionNeedle=norm(product||col?.name||'');
   const wantsBase=!variant||/^base$/i.test(variant);
   const parallelWords=/\\b(refractor|raywave|wave|beam team|auto|autograph|signature|numbered|orange|blue|red|green|gold|purple|pink|black|aqua|speckle|prism|electric|mini diamonds)\\b|\\/(?:5|10|15|25|50|75|99|150|199)\\b/i;
