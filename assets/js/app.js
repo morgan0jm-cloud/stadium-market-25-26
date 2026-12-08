@@ -431,7 +431,7 @@ function priceFinderSuggest(){
  const input=document.getElementById('priceFinderSearch'),box=document.getElementById('priceFinderSuggestions'),q=String(input?.value||'').trim().toLocaleLowerCase('es');
  if(!box)return;
  if(q.length<2){box.hidden=true;box.innerHTML='';return}
- const found=cards.filter(c=>[c.name,c.code,c.section,c.team,c.card_type].join(' ').toLocaleLowerCase('es').includes(q)).slice(0,12);
+ const found=cards.filter(c=>[c.name,c.code,c.section,c.team,c.cardType].join(' ').toLocaleLowerCase('es').includes(q)).slice(0,12);
  box.innerHTML=found.length?found.map((c,i)=>'<button type="button" class="price-finder-suggestion" data-finder-index="'+i+'"><b>'+esc(c.name)+'</b><small>'+esc(c.section)+' · '+esc(c.code)+' · '+esc(c.team||'')+'</small></button>').join(''):'<p class="source">No aparece en el catálogo activo. Puedes continuar con la búsqueda libre.</p>';
  box._matches=found;box.hidden=false;
 }
