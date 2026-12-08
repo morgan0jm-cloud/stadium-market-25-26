@@ -510,60 +510,62 @@ async function priceFinderLiveSales(){
  const brand=String(col?.brand||'Topps').trim();
  const product=String(col?.product_line||col?.name||'').replace(/^\d{4}\/\d{2}\s*/,'').replace(/^Topps\s+/i,'').trim();
  const broadName=priceFinderCard?priceFinderCard.name:typed.split(/[·|]/)[0].trim();
- let query=priceFinderCard?[broadName,season,brand,product].filter(Boolean).join(' '):[setHint,typed].filter(Boolean).join(' ');
+ const subset=priceFinderCard?String(priceFinderCard.section||'').trim():'';
+ const cardCode=priceFinderCard?String(priceFinderCard.code||'').trim():'';
+ let query=priceFinderCard?[broadName,cardCode,subset,season,brand,product].filter(Boolean).join(' '):[setHint,typed].filter(Boolean).join(' ');
  if(variant&&variant.toLowerCase()!=='base')query+=' '+variant;
  if(condition==='PSA 10')query+=' PSA 10';else if(condition==='PSA 9')query+=' PSA 9';
  const button=document.getElementById('priceFinderLive');
  button.disabled=true;button.textContent='Consultando ventas…';
- target.innerHTML='<div class="box"><p class="source">Consultando ventas cerradas. Solo se calculará una referencia si la carta, colección, número y variante coinciden.</p></div>';
+ target.innerHTML='<div class="box"><p class="source">Consultando una búsqueda para ahorrar créditos. Solo se considerarán ventas con identificación suficiente.</p></div>';
  try{
-  const searchQueries=[query,[broadName,season,brand,product].filter(Boolean).join(' ')].filter((q,i,a)=>q&&a.indexOf(q)===i);
-  let response,result;
-  for(const candidate of searchQueries){
-   response=await fetch('/api/market-search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:candidate,limit:30,graded:condition==='Raw / sin graduar'?'raw':undefined})});
-   result=await response.json();
-   if(!response.ok||Array.isArray(result.sales)&&result.sales.length)break;
-  }
+  const response=await fetch('/api/market-search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,limit:30,graded:condition==='Raw / sin graduar'?'raw':undefined})});
+  const result=await response.json();
   if(!response.ok){target.innerHTML='<div class="box"><b>'+esc(result.error||'No se pudo consultar la fuente.')+'</b>'+(result.code==='API_NOT_CONFIGURED'?'<p class="source">La conexión necesita una clave gratuita de ReefAPI configurada de forma privada en el servidor. No introduzcas ninguna clave en esta pantalla.</p>':'')+'</div>';return}
   const sales=Array.isArray(result.sales)?result.sales:[];
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const money=(n,c)=>Number(n).toLocaleString('es-ES',{style:'currency',currency:c});
   if(!priceFinderCard){
-   const money=(n,c)=>Number(n).toLocaleString('es-ES',{style:'currency',currency:c||'EUR'});
-   target.innerHTML='<div class="box"><h3>Resultados para revisar</h3><p class="source">'+sales.length+' anuncios/ventas recibidos para «'+esc(query)+'». Como no se ha seleccionado una carta concreta del catálogo, no calculamos mediana ni precio máximo para evitar mezclar temporadas, números y variantes.</p>'+(sales.length?'<div class="price-finder-sales-list">'+sales.map(s=>'<div><span>'+esc(s.title||'Sin título')+' · '+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency)+'</b></div>').join('')+'</div>':'<p class="empty">No se han encontrado resultados. Prueba con el nombre completo del jugador y la colección.</p>')+'</div>';
+   target.innerHTML='<div class="box"><h3>Resultados para revisar</h3><p class="source">'+sales.length+' ventas recibidas para «'+esc(query)+'». Sin seleccionar una carta concreta del catálogo no calculamos mediana ni máximo de compra.</p>'+(sales.length?'<div class="price-finder-sales-list">'+sales.map(s=>'<div><span>'+esc(s.title||'Sin título')+' · '+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div>':'<p class="empty">No se han encontrado resultados. Prueba con el nombre completo del jugador y la colección.</p>')+'</div>';
    return;
   }
-  const wantedName=norm(priceFinderCard.name);
-  const wantedCode=String(priceFinderCard.code||'').trim();
+  const wantedName=norm(priceFinderCard.name),wantedCode=cardCode;
   const seasonMatch=season.match(/(20\d{2})\s*[/–-]\s*(\d{2,4})/);
   const seasonRegex=seasonMatch?new RegExp(seasonMatch[1]+'\\s*[-/]\\s*'+seasonMatch[2].slice(-2),'i'):null;
   const collectionTokens=norm(product||col?.name||'').split(' ').filter(Boolean);
-  const wantsBase=!variant||/^base$/i.test(variant);
+  const variantNorm=norm(variant);
+  const wantsBase=!variantNorm||variantNorm==='base';
   const parallelTerms=['refractor','raywave','wave','beam team','auto','autograph','signature','numbered','orange','blue','red','green','gold','purple','pink','black','aqua','speckle','prism','electric','mini diamonds'];
+  const escapedCode=wantedCode.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
+  const codeRegex=/^\d+$/.test(wantedCode)?new RegExp('(?:#|no\\.?\\s*|card\\s*(?:number\\s*)?)0*'+escapedCode+'(?!\\d)','i'):new RegExp('(?:#|no\\.?\\s*|card\\s*)'+escapedCode+'(?![a-z0-9])','i');
   const exact=sales.filter(s=>{
-   const title=String(s.title||''),t=norm(title);
-   if(!wantedName||!t.includes(wantedName))return false;
-   if(collectionTokens.some(token=>!t.includes(token)))return false;
+   const title=String(s.title||''),t=norm(title),padded=' '+t+' ';
+   if(!wantedName||!padded.includes(' '+wantedName+' '))return false;
+   if(!collectionTokens.every(token=>padded.includes(' '+token+' ')))return false;
    if(seasonRegex&&!seasonRegex.test(title))return false;
-   const codePhrase=' '+norm(wantedCode)+' ';
-   if(!wantedCode||!(' '+t+' ').includes(codePhrase))return false;
-   const titleHasParallel=parallelTerms.some(term=>(' '+t+' ').includes(' '+term+' '))||/\/(?:5|10|15|25|50|75|99|150|199)\b/i.test(title);
+   if(!wantedCode||!codeRegex.test(title))return false;
+   if(subset&&norm(subset)!=='base'&&!padded.includes(' '+norm(subset)+' '))return false;
+   const titleHasParallel=parallelTerms.some(term=>padded.includes(' '+term+' '))||/\/(?:5|10|15|25|50|75|99|150|199)\b/i.test(title);
    if(wantsBase&&titleHasParallel)return false;
-   if(!wantsBase&&!t.includes(norm(variant)))return false;
-   const titlePadded=' '+t+' ';
-   const graded=['psa','bgs','cgc','sgc','tag'].some(g=>titlePadded.includes(' '+g+' '));
+   if(!wantsBase&&!padded.includes(' '+variantNorm+' '))return false;
+   const graded=['psa','bgs','cgc','sgc','tag'].some(g=>padded.includes(' '+g+' '));
    if(condition==='Raw / sin graduar'&&graded)return false;
-   if(condition==='PSA 10'&&!titlePadded.includes(' psa 10 '))return false;
-   if(condition==='PSA 9'&&!titlePadded.includes(' psa 9 '))return false;
+   if(condition==='PSA 10'&&!padded.includes(' psa 10 '))return false;
+   if(condition==='PSA 9'&&!padded.includes(' psa 9 '))return false;
+   const soldDate=s.soldAt?new Date(s.soldAt).getTime():NaN;
+   if(Number.isFinite(soldDate)&&(Date.now()-soldDate)>365*86400000)return false;
    return Number(s.price)>0&&/^(EUR|USD|GBP|CAD|AUD)$/i.test(String(s.currency||''));
   });
-  const money=(n,c)=>Number(n).toLocaleString('es-ES',{style:'currency',currency:c});
   const groups={};exact.forEach(s=>{const currency=String(s.currency).toUpperCase();(groups[currency]||(groups[currency]=[])).push(s)});
+  const marginRaw=Number(document.getElementById('priceFinderMargin')?.value??15);
+  const margin=Math.max(0,Math.min(50,Number.isFinite(marginRaw)?marginRaw:15));
   const sections=Object.entries(groups).map(([currency,rows])=>{
    const values=rows.map(x=>Number(x.price)).sort((a,b)=>a-b),med=priceFinderMedian(values);
-   return '<section class="price-finder-comparables"><b>'+esc(currency)+' · '+rows.length+' ventas candidatas exactas</b><div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(values[0],currency)+'</strong></span><span><small>Mediana</small><strong>'+money(med,currency)+'</strong></span><span><small>Máximo</small><strong>'+money(values[values.length-1],currency)+'</strong></span></div><div class="price-finder-sales-list">'+rows.map(s=>'<div><span>'+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+'<br>'+esc(s.title)+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,currency)+'</b></div>').join('')+'</div></section>';
+   const sufficient=rows.length>=3,maximum=med*(1-margin/100);
+   return '<section class="price-finder-comparables"><b>'+esc(currency)+' · '+rows.length+' ventas coincidentes</b>'+(sufficient?'<div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(values[0],currency)+'</strong></span><span><small>Mediana</small><strong>'+money(med,currency)+'</strong></span><span><small>Máximo</small><strong>'+money(values[values.length-1],currency)+'</strong></span></div><p><b>Máximo orientativo de compra: '+money(maximum,currency)+'</b> <small>(mediana menos '+margin+'% de margen de seguridad)</small></p>':'<p class="source">Muestra insuficiente para recomendar un máximo de compra. Se necesitan al menos 3 ventas coincidentes; la mediana actual es solo orientativa: '+money(med,currency)+'.</p>')+'<div class="price-finder-sales-list">'+rows.map(s=>'<div><span>'+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+'<br>'+esc(s.title)+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,currency)+'</b></div>').join('')+'</div></section>';
   }).join('');
   const rejected=sales.length-exact.length;
-  target.innerHTML='<div class="box"><h3>Ventas cerradas encontradas</h3><p class="source">'+sales.length+' resultados recibidos · '+exact.length+' coincidencias que superan los filtros · '+rejected+' descartadas · búsqueda: '+esc(query)+'</p><p class="source"><b>Identificación exigida:</b> '+esc(brand+' '+product+' '+season)+' · '+esc(priceFinderCard.name)+' · nº '+esc(wantedCode)+' · '+esc(variant)+'. No se mezclan colecciones ni variantes.</p>'+(exact.length?sections:'<p class="empty">No hay ventas con identificación suficientemente exacta para esta carta. No calculamos un precio ni un máximo de compra con coincidencias dudosas.</p>')+(rejected?'<details><summary>Ver resultados descartados ('+rejected+')</summary><div class="price-finder-sales-list">'+sales.filter(s=>!exact.includes(s)).map(s=>'<div><span>'+esc(s.title||'Sin título')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div></details>':'')+'</div>';
+  target.innerHTML='<div class="box"><h3>Ventas cerradas encontradas</h3><p class="source">'+sales.length+' resultados recibidos · '+exact.length+' coincidencias que superan los filtros · '+rejected+' descartadas · búsqueda: '+esc(query)+'</p><p class="source"><b>Carta:</b> '+esc(brand+' '+product+' '+season)+' · '+esc(priceFinderCard.name)+' · nº '+esc(wantedCode)+' · '+esc(subset||'Base')+' · '+esc(variant)+'. No se mezclan monedas, variantes ni estados de graduación.</p>'+(exact.length?sections:'<p class="empty">No hay ventas con identificación suficientemente exacta para esta carta. No calculamos un precio ni un máximo de compra con coincidencias dudosas.</p>')+(rejected?'<details><summary>Ver resultados descartados ('+rejected+')</summary><div class="price-finder-sales-list">'+sales.filter(s=>!exact.includes(s)).map(s=>'<div><span>'+esc(s.title||'Sin título')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div></details>':'')+'</div>';
  }catch(error){target.innerHTML='<div class="box"><b>No se pudo conectar con el buscador de ventas.</b><p class="source">'+esc(error.message||'Error de conexión')+'</p></div>'}
  finally{button.disabled=false;button.textContent='Buscar ventas y precios'}
 }
