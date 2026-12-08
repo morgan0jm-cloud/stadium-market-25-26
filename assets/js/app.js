@@ -497,9 +497,8 @@ async function priceFinderLiveSales(){
   const wantedName=priceFinderCard?norm(priceFinderCard.name):norm(typed.split(/[·|]/)[0]);
   const wantedCode=priceFinderCard?String(priceFinderCard.code||'').trim():'';
   const col=priceFinderCard?activeCollection():null;
-  const setName=norm(col?(col.product_line||col.name||''):'');
   const wantsBase=!variant||/^base$/i.test(variant);
-  const parallelWords=/\b(refractor|raywave|wave|beam team|auto|autograph|signature|numbered|orange|blue|red|green|gold|purple|pink|black|aqua|speckle|prism|/25|/50|/99)\b/i;
+  const parallelWords=/\b(refractor|raywave|wave|beam team|auto|autograph|signature|numbered|orange|blue|red|green|gold|purple|pink|black|aqua|speckle|prism)\b|\/(?:25|50|99)\b/i;
   const exact=sales.filter(s=>{
    const t=norm(s.title);
    if(wantedName&&!t.includes(wantedName))return false;
