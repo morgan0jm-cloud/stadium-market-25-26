@@ -521,7 +521,7 @@ async function priceFinderLiveSales(){
  const expectedRun=Number(selectedRecord?.print_run)||(()=>{const m=variant.match(/\/(\d+)\s*$/);return m?Number(m[1]):0})();
  let query=priceFinderCard?[broadName,cardCode,subset,season,brand,product].filter(Boolean).join(' '):[setHint,typed].filter(Boolean).join(' ');
  if(variant&&variant.toLowerCase()!=='base')query+=' '+variant;
- if(expectedRun>0&&!new RegExp('\\\\/'+expectedRun+'\\\\b').test(query))query+=' /'+expectedRun;
+ if(expectedRun>0&&!query.includes('/'+expectedRun))query+=' /'+expectedRun;
  if(condition==='PSA 10')query+=' PSA 10';else if(condition==='PSA 9')query+=' PSA 9';
  const button=document.getElementById('priceFinderLive');
  button.disabled=true;button.textContent='Consultando ventas…';
@@ -556,7 +556,7 @@ async function priceFinderLiveSales(){
    const titleHasParallel=parallelTerms.some(term=>padded.includes(' '+term+' '))||/\/(?:5|10|15|25|50|75|99|150|199)\b/i.test(title);
    if(wantsBase&&titleHasParallel)return false;
    if(!wantsBase&&!padded.includes(' '+variantNorm+' '))return false;
-   if(expectedRun>0&&!new RegExp('\\\\/\\\\s*'+expectedRun+'\\\\b','i').test(title))return false;
+   if(expectedRun>0&&!new RegExp('/\\s*'+expectedRun+'\\b','i').test(title))return false;
    const graded=['psa','bgs','cgc','sgc','tag'].some(g=>padded.includes(' '+g+' '));
    if(condition==='Raw / sin graduar'&&graded)return false;
    if(condition==='PSA 10'&&!padded.includes(' psa 10 '))return false;
