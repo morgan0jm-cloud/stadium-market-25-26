@@ -398,8 +398,31 @@ let priceFinderCard=null;
 function renderPriceFinderSelection(){
  const note=document.getElementById('priceFinderSelected'),select=document.getElementById('priceFinderVariant');
  if(!note||!select)return;
- if(priceFinderCard){note.textContent='Carta del catálogo: '+priceFinderCard.name+' · '+priceFinderCard.section+' · '+priceFinderCard.code+' · '+(priceFinderCard.team||'');select.disabled=false;const records=Array.isArray(priceFinderCard.variants)?priceFinderCard.variants:[],options=cardVariantOptions(priceFinderCard),groups=new Map();options.forEach(name=>{const raw=records.find(v=>String(v.variant_name||'').trim().toLowerCase()===name.toLowerCase())||null,record=variantMetadataOverride(priceFinderCard,raw),group=record?variantFamilyLabel(record,record.display_name||name,priceFinderCard):'Sin verificar · registro anterior';if(!groups.has(group))groups.set(group,[]);groups.get(group).push({name,record})});select.innerHTML=[...groups.entries()].map(([group,items])=>'<optgroup label=\"'+esc(group)+'\">'+items.map(({name,record})=>'<option value=\"'+esc(name)+'\">'+esc(record?variantDisplayName(record):name)+'</option>').join('')+'</optgroup>').join('');select.value=options.includes('Base')?'Base':(options[0]||'Base')}
- else{note.textContent='Búsqueda libre: no se ha seleccionado una carta del catálogo. Puedes buscar por jugador, colección, número y variante.';select.disabled=true;select.innerHTML='<option value="Base">Base</option>'}
+ const label=select.closest('label');
+ if(priceFinderCard){
+  const records=Array.isArray(priceFinderCard.variants)?priceFinderCard.variants:[];
+  const options=cardVariantOptions(priceFinderCard);
+  const groups=new Map();
+  options.forEach(name=>{
+   const raw=records.find(v=>String(v.variant_name||'').trim().toLowerCase()===name.toLowerCase())||null;
+   const record=variantMetadataOverride(priceFinderCard,raw);
+   const group=record?variantFamilyLabel(record,record.display_name||name,priceFinderCard):'Sin verificar · registro anterior';
+   if(!groups.has(group))groups.set(group,[]);
+   groups.get(group).push({name,record});
+  });
+  const previous=select.value;
+  select.innerHTML=[...groups.entries()].map(([group,items])=>'<optgroup label="'+esc(group)+'">'+items.map(({name,record})=>'<option value="'+esc(name)+'">'+esc(record?variantDisplayName(record):name)+'</option>').join('')+'</optgroup>').join('');
+  const chosen=options.includes(previous)?previous:(options.includes('Base')?'Base':(options[0]||'Base'));
+  select.value=chosen;
+  select.disabled=options.length<=1;
+  if(label)label.hidden=options.length<=1;
+  note.textContent='Carta del catálogo: '+priceFinderCard.name+' · '+priceFinderCard.section+' · '+priceFinderCard.code+' · '+(priceFinderCard.team||'')+(options.length<=1?' · Variante: '+chosen:'');
+ }else{
+  note.textContent='Búsqueda libre: los resultados se mostrarán como pistas, sin calcular una tasación automática. Para valorar con filtros exactos, selecciona una carta del catálogo.';
+  select.disabled=true;
+  select.innerHTML='<option value="Base">Base</option>';
+  if(label)label.hidden=true;
+ }
 }
 function priceFinderSuggest(){
  const input=document.getElementById('priceFinderSearch'),box=document.getElementById('priceFinderSuggestions'),q=String(input?.value||'').trim().toLocaleLowerCase('es');
@@ -474,23 +497,24 @@ document.getElementById('priceFinderSearch')?.addEventListener('input',()=>{pric
 document.getElementById('priceFinderSuggestions')?.addEventListener('click',e=>{const b=e.target.closest('[data-finder-index]');if(!b)return;const box=document.getElementById('priceFinderSuggestions');priceFinderCard=box._matches?.[Number(b.dataset.finderIndex)]||null;if(!priceFinderCard)return;document.getElementById('priceFinderSearch').value=priceFinderCard.name+' · '+priceFinderCard.code;box.hidden=true;box.innerHTML='';document.getElementById('priceFinderCustomVariant').value='';renderPriceFinderSelection();});
 async function priceFinderLiveSales(){
  const input=document.getElementById('priceFinderSearch'),target=document.getElementById('priceFinderResult'),variantEl=document.getElementById('priceFinderVariant');
- const typed=String(input?.value||'').trim();if(!typed){target.innerHTML='<p class="empty">Escribe primero el nombre de una carta.</p>';return}
- const variant=String(document.getElementById('priceFinderCustomVariant')?.value||'').trim()||(priceFinderCard?variantEl.value:'');
+ const typed=String(input?.value||'').trim();
+ if(!typed){target.innerHTML='<p class="empty">Escribe primero el nombre de una carta.</p>';return}
  const setHint=String(document.getElementById('priceFinderSet')?.value||'').trim();
+ const variant=String(document.getElementById('priceFinderCustomVariant')?.value||'').trim()||(priceFinderCard?variantEl.value:'Base');
  const condition=document.getElementById('priceFinderCondition')?.value||'Raw / sin graduar';
- let query;
- if(priceFinderCard){
-  const col=activeCollection();
-  const product=String(col.product_line||col.name||'').replace(/^\d{4}\/\d{2}\s*/,'').replace(/^Topps\s+/i,'').trim();
-  query=[priceFinderCard.name,'Topps',product].filter(Boolean).join(' ');
- }else query=[setHint,typed].filter(Boolean).join(' ');
+ const col=priceFinderCard?collectionCatalog.find(x=>x.id===priceFinderCard.collectionId)||activeCollection():activeCollection();
+ const season=String(col?.season||'').trim();
+ const brand=String(col?.brand||'Topps').trim();
+ const product=String(col?.product_line||col?.name||'').replace(/^\\d{4}\\/\\d{2}\\s*/,'').replace(/^Topps\\s+/i,'').trim();
+ const broadName=priceFinderCard?priceFinderCard.name:typed.split(/[·|]/)[0].trim();
+ let query=priceFinderCard?[broadName,season,brand,product].filter(Boolean).join(' '):[setHint,typed].filter(Boolean).join(' ');
  if(variant&&variant.toLowerCase()!=='base')query+=' '+variant;
  if(condition==='PSA 10')query+=' PSA 10';else if(condition==='PSA 9')query+=' PSA 9';
- const button=document.getElementById('priceFinderLive');button.disabled=true;button.textContent='Consultando ventas…';
- target.innerHTML='<div class="box"><p class="source">Consultando ventas cerradas en 130point. Los resultados se filtrarán antes de calcular precios.</p></div>';
+ const button=document.getElementById('priceFinderLive');
+ button.disabled=true;button.textContent='Consultando ventas…';
+ target.innerHTML='<div class="box"><p class="source">Consultando ventas cerradas. Solo se calculará una referencia si la carta, colección, número y variante coinciden.</p></div>';
  try{
-  const broadName=priceFinderCard?priceFinderCard.name:typed.split(/[·|]/)[0].trim();
-  const searchQueries=[query,[broadName,'2025-26','Stadium Club Chrome'].filter(Boolean).join(' '),[broadName,'Topps','Stadium Club Chrome'].filter(Boolean).join(' ')].filter((q,i,a)=>q&&a.indexOf(q)===i);
+  const searchQueries=[query,[broadName,season,brand,product].filter(Boolean).join(' ')].filter((q,i,a)=>q&&a.indexOf(q)===i);
   let response,result;
   for(const candidate of searchQueries){
    response=await fetch('/api/market-search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:candidate,limit:30,graded:condition==='Raw / sin graduar'?'raw':undefined})});
@@ -499,37 +523,44 @@ async function priceFinderLiveSales(){
   }
   if(!response.ok){target.innerHTML='<div class="box"><b>'+esc(result.error||'No se pudo consultar la fuente.')+'</b>'+(result.code==='API_NOT_CONFIGURED'?'<p class="source">La conexión necesita una clave gratuita de ReefAPI configurada de forma privada en el servidor. No introduzcas ninguna clave en esta pantalla.</p>':'')+'</div>';return}
   const sales=Array.isArray(result.sales)?result.sales:[];
-  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const wantedName=priceFinderCard?norm(priceFinderCard.name):norm(typed.split(/[·|]/)[0]);
-  const wantedCode=priceFinderCard?String(priceFinderCard.code||'').trim():'';
-  const col=priceFinderCard?activeCollection():null;
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  if(!priceFinderCard){
+   const money=(n,c)=>Number(n).toLocaleString('es-ES',{style:'currency',currency:c||'EUR'});
+   target.innerHTML='<div class="box"><h3>Resultados para revisar</h3><p class="source">'+sales.length+' anuncios/ventas recibidos para «'+esc(query)+'». Como no se ha seleccionado una carta concreta del catálogo, no calculamos mediana ni precio máximo para evitar mezclar temporadas, números y variantes.</p>'+(sales.length?'<div class="price-finder-sales-list">'+sales.map(s=>'<div><span>'+esc(s.title||'Sin título')+' · '+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency)+'</b></div>').join('')+'</div>':'<p class="empty">No se han encontrado resultados. Prueba con el nombre completo del jugador y la colección.</p>')+'</div>';
+   return;
+  }
+  const wantedName=norm(priceFinderCard.name);
+  const wantedCode=String(priceFinderCard.code||'').trim();
+  const seasonMatch=season.match(/(20\\d{2})\\s*[/–-]\\s*(\\d{2,4})/);
+  const seasonRegex=seasonMatch?new RegExp(seasonMatch[1]+'\\\\s*[-/]\\\\s*'+seasonMatch[2].slice(-2),'i'):null;
+  const collectionNeedle=norm(product||col?.name||'');
   const wantsBase=!variant||/^base$/i.test(variant);
-  const parallelWords=/\b(refractor|raywave|wave|beam team|auto|autograph|signature|numbered|orange|blue|red|green|gold|purple|pink|black|aqua|speckle|prism)\b|\/(?:25|50|99)\b/i;
+  const parallelWords=/\\b(refractor|raywave|wave|beam team|auto|autograph|signature|numbered|orange|blue|red|green|gold|purple|pink|black|aqua|speckle|prism|electric|mini diamonds)\\b|\\/(?:5|10|15|25|50|75|99|150|199)\\b/i;
   const exact=sales.filter(s=>{
-   const t=norm(s.title);
-   if(wantedName&&!t.includes(wantedName))return false;
-   if(!t.includes('stadium club chrome'))return false;
-   if(!/(2025\s*[-/]\s*26|25\s*[-/]\s*26|2025\s*2026)/i.test(s.title))return false;
-   if(wantedCode){
-    const escaped=wantedCode.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    const numberPattern=new RegExp('(?:#|no\\.?\\s*|card\\s*)0*'+escaped+'\\b','i');
-    if(!numberPattern.test(s.title))return false;
-   }
-   if(wantsBase&&parallelWords.test(s.title))return false;
-   if(!wantsBase&&!norm(s.title).includes(norm(variant)))return false;
-   if(condition==='Raw / sin graduar'&&/\b(psa|bgs|cgc|sgc|tag)\s*\d/i.test(s.title))return false;
-   return true;
+   const title=String(s.title||''),t=norm(title);
+   if(!wantedName||!t.includes(wantedName))return false;
+   if(collectionNeedle&&!t.includes(collectionNeedle))return false;
+   if(seasonRegex&&!seasonRegex.test(title))return false;
+   const escaped=wantedCode.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');
+   const numberPattern=new RegExp('(?:#|no\\.?\\s*|card\\s*)0*'+escaped+'\\\\b','i');
+   if(!wantedCode||!numberPattern.test(title))return false;
+   if(wantsBase&&parallelWords.test(title))return false;
+   if(!wantsBase&&!t.includes(norm(variant)))return false;
+   if(condition==='Raw / sin graduar'&&/\\b(psa|bgs|cgc|sgc|tag)\\s*\\d/i.test(title))return false;
+   if(condition==='PSA 10'&&!/\\bpsa\\s*10\\b/i.test(title))return false;
+   if(condition==='PSA 9'&&!/\\bpsa\\s*9\\b/i.test(title))return false;
+   return Number(s.price)>0&&/^(EUR|USD|GBP|CAD|AUD)$/i.test(String(s.currency||''));
   });
   const money=(n,c)=>Number(n).toLocaleString('es-ES',{style:'currency',currency:c});
-  const groups={};exact.forEach(s=>{groups[s.currency]=(groups[s.currency]||[]).concat(s)});
+  const groups={};exact.forEach(s=>{const currency=String(s.currency).toUpperCase();(groups[currency]||(groups[currency]=[])).push(s)});
   const sections=Object.entries(groups).map(([currency,rows])=>{
-   const values=rows.map(x=>x.price).sort((a,b)=>a-b),med=priceFinderMedian(values);
-   return '<section class="price-finder-comparables"><b>'+esc(currency)+' · '+rows.length+' ventas candidatas exactas</b><div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(values[0],currency)+'</strong></span><span><small>Mediana</small><strong>'+money(med,currency)+'</strong></span><span><small>Máximo</small><strong>'+money(values[values.length-1],currency)+'</strong></span></div><div class="price-finder-sales-list">'+rows.map(s=>'<div><span>'+esc(s.marketplace)+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+'<br>'+esc(s.title)+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,currency)+'</b></div>').join('')+'</div></section>';
+   const values=rows.map(x=>Number(x.price)).sort((a,b)=>a-b),med=priceFinderMedian(values);
+   return '<section class="price-finder-comparables"><b>'+esc(currency)+' · '+rows.length+' ventas candidatas exactas</b><div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(values[0],currency)+'</strong></span><span><small>Mediana</small><strong>'+money(med,currency)+'</strong></span><span><small>Máximo</small><strong>'+money(values[values.length-1],currency)+'</strong></span></div><div class="price-finder-sales-list">'+rows.map(s=>'<div><span>'+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+'<br>'+esc(s.title)+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,currency)+'</b></div>').join('')+'</div></section>';
   }).join('');
   const rejected=sales.length-exact.length;
-  target.innerHTML='<div class="box"><h3>Ventas cerradas encontradas</h3><p class="source">'+sales.length+' resultados recibidos · '+exact.length+' coincidencias que superan los filtros · '+rejected+' descartadas · búsqueda: '+esc(query)+'</p><p class="source"><b>Filtro de identidad:</b> para calcular una referencia se exige jugador, Stadium Club Chrome, temporada 2025/26, número de carta y variante compatible. Los resultados sin esos datos no se usan en la mediana.</p>'+(exact.length?sections:'<p class="empty">No hay ventas con identificación suficientemente exacta para esta carta. No calculamos un precio ni un máximo de compra con coincidencias dudosas.</p>')+(rejected?'<details><summary>Ver resultados descartados ('+rejected+')</summary><div class="price-finder-sales-list">'+sales.filter(s=>!exact.includes(s)).map(s=>'<div><span>'+esc(s.title)+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency)+'</b></div>').join('')+'</div></details>':'')+'</div>';
+  target.innerHTML='<div class="box"><h3>Ventas cerradas encontradas</h3><p class="source">'+sales.length+' resultados recibidos · '+exact.length+' coincidencias que superan los filtros · '+rejected+' descartadas · búsqueda: '+esc(query)+'</p><p class="source"><b>Identificación exigida:</b> '+esc(brand+' '+product+' '+season)+' · '+esc(priceFinderCard.name)+' · nº '+esc(wantedCode)+' · '+esc(variant)+'. No se mezclan colecciones ni variantes.</p>'+(exact.length?sections:'<p class="empty">No hay ventas con identificación suficientemente exacta para esta carta. No calculamos un precio ni un máximo de compra con coincidencias dudosas.</p>')+(rejected?'<details><summary>Ver resultados descartados ('+rejected+')</summary><div class="price-finder-sales-list">'+sales.filter(s=>!exact.includes(s)).map(s=>'<div><span>'+esc(s.title||'Sin título')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div></details>':'')+'</div>';
  }catch(error){target.innerHTML='<div class="box"><b>No se pudo conectar con el buscador de ventas.</b><p class="source">'+esc(error.message||'Error de conexión')+'</p></div>'}
- finally{button.disabled=false;button.textContent='Consultar ventas cerradas en directo'};
+ finally{button.disabled=false;button.textContent='Buscar ventas y precios'}
 }
 document.getElementById('priceFinderAnalyse')?.addEventListener('click',runPriceFinder);
 document.getElementById('priceFinderLive')?.addEventListener('click',priceFinderLiveSales);
