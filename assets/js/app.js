@@ -541,8 +541,8 @@ async function priceFinderLiveSales(){
    if(!wantedName||!t.includes(wantedName))return false;
    if(collectionNeedle&&!t.includes(collectionNeedle))return false;
    if(seasonRegex&&!seasonRegex.test(title))return false;
-   const escaped=wantedCode.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');
-   const numberPattern=new RegExp('(?:#|no\\.?\\s*|card\\s*)0*'+escaped+'\\\\b','i');
+   const escaped=wantedCode.replace(/[.*+?^${}()|[\]\\]/g,'\\const escaped=wantedCode.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');');
+   const numberPattern=new RegExp('(?:#|no\\.?\\s*|card\\s*)0*'+escaped+'\\b','i');
    if(!wantedCode||!numberPattern.test(title))return false;
    if(wantsBase&&parallelWords.test(title))return false;
    if(!wantsBase&&!t.includes(norm(variant)))return false;
