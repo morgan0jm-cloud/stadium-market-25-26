@@ -535,16 +535,16 @@ async function priceFinderLiveSales(){
   const seasonRegex=seasonMatch?new RegExp(seasonMatch[1]+'\\s*[-/]\\s*'+seasonMatch[2].slice(-2),'i'):null;
   const collectionNeedle=norm(product||col?.name||'');
   const wantsBase=!variant||/^base$/i.test(variant);
-  const parallelWords=/\\b(refractor|raywave|wave|beam team|auto|autograph|signature|numbered|orange|blue|red|green|gold|purple|pink|black|aqua|speckle|prism|electric|mini diamonds)\\b|\\/(?:5|10|15|25|50|75|99|150|199)\\b/i;
+  const parallelTerms=['refractor','raywave','wave','beam team','auto','autograph','signature','numbered','orange','blue','red','green','gold','purple','pink','black','aqua','speckle','prism','electric','mini diamonds'];
   const exact=sales.filter(s=>{
    const title=String(s.title||''),t=norm(title);
    if(!wantedName||!t.includes(wantedName))return false;
    if(collectionNeedle&&!t.includes(collectionNeedle))return false;
    if(seasonRegex&&!seasonRegex.test(title))return false;
-   const escaped=wantedCode.replace(/[.*+?^${}()|[\]\\]/g,'\\const escaped=wantedCode.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');');
-   const numberPattern=new RegExp('(?:#|no\\.?\\s*|card\\s*)0*'+escaped+'\\b','i');
-   if(!wantedCode||!numberPattern.test(title))return false;
-   if(wantsBase&&parallelWords.test(title))return false;
+   const codePhrase=' '+norm(wantedCode)+' ';
+   if(!wantedCode||!(' '+t+' ').includes(codePhrase))return false;
+   const titleHasParallel=parallelTerms.some(term=>(' '+t+' ').includes(' '+term+' '))||/\/(?:5|10|15|25|50|75|99|150|199)\b/i.test(title);
+   if(wantsBase&&titleHasParallel)return false;
    if(!wantsBase&&!t.includes(norm(variant)))return false;
    if(condition==='Raw / sin graduar'&&/\\b(psa|bgs|cgc|sgc|tag)\\s*\\d/i.test(title))return false;
    if(condition==='PSA 10'&&!/\\bpsa\\s*10\\b/i.test(title))return false;
