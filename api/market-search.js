@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   const query = String(body.query || "").trim().replace(/\s+/g, " ");
   if (query.length < 3 || query.length > 180) return res.status(400).json({ ok: false, error: "La búsqueda debe tener entre 3 y 180 caracteres." });
   const limit = Math.max(10, Math.min(50, Number(body.limit) || 30));
-  const payload = { query, limit, sort: "newest" };
+  const payload = { query, limit };
   if (["PSA", "BGS", "CGC", "SGC", "TAG"].includes(String(body.grader || "").toUpperCase())) payload.grader = String(body.grader).toUpperCase();
   if (/^\d{1,2}(\.\d)?$/.test(String(body.grade || ""))) payload.grade = String(body.grade);
   if (body.graded === "raw") payload.graded = "raw";
