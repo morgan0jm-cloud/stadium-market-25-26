@@ -416,6 +416,10 @@ function renderPriceFinderSelection(){
   const chosen=options.includes(previous)?previous:(options.includes('Base')?'Base':(options[0]||'Base'));
   select.value=chosen;
   select.dataset.cardIdentity=cardIdentity;
+  const chosenRecord=variantMetadataOverride(priceFinderCard,records.find(v=>String(v.variant_name||'').trim().toLowerCase()===chosen.toLowerCase())||null);
+  const run=Number(chosenRecord?.print_run)||0;
+  const hint=document.getElementById('priceFinderVariantHint');
+  if(hint)hint.textContent=run>0?'Paralelo numerado: exige ventas con /'+run+' (ej. 12/'+run+').':'Selecciona el paralelo exacto; si es numerado, se comprobará también su denominador.';
   select.disabled=options.length<=1;
   if(label)label.hidden=options.length<=1;
   note.textContent='Carta del catálogo: '+priceFinderCard.name+' · '+priceFinderCard.section+' · '+priceFinderCard.code+' · '+(priceFinderCard.team||'')+(options.length<=1?' · Variante: '+chosen:'');
@@ -425,6 +429,7 @@ function renderPriceFinderSelection(){
   delete select.dataset.cardIdentity;
   select.innerHTML='<option value="Base">Base</option>';
   if(label)label.hidden=true;
+  const hint=document.getElementById('priceFinderVariantHint');if(hint)hint.textContent='Selecciona una carta del catálogo para identificar con precisión su paralelo y numeración.';
  }
 }
 function priceFinderSuggest(){
@@ -512,8 +517,11 @@ async function priceFinderLiveSales(){
  const broadName=priceFinderCard?priceFinderCard.name:typed.split(/[·|]/)[0].trim();
  const subset=priceFinderCard?String(priceFinderCard.section||'').trim():'';
  const cardCode=priceFinderCard?String(priceFinderCard.code||'').trim():'';
+ const selectedRecord=priceFinderCard?variantRecordFor(key(priceFinderCard),variant):null;
+ const expectedRun=Number(selectedRecord?.print_run)||(()=>{const m=variant.match(/\/(\d+)\s*$/);return m?Number(m[1]):0})();
  let query=priceFinderCard?[broadName,cardCode,subset,season,brand,product].filter(Boolean).join(' '):[setHint,typed].filter(Boolean).join(' ');
  if(variant&&variant.toLowerCase()!=='base')query+=' '+variant;
+ if(expectedRun>0&&!new RegExp('\\\\/'+expectedRun+'\\\\b').test(query))query+=' /'+expectedRun;
  if(condition==='PSA 10')query+=' PSA 10';else if(condition==='PSA 9')query+=' PSA 9';
  const button=document.getElementById('priceFinderLive');
  button.disabled=true;button.textContent='Consultando ventas…';
@@ -548,6 +556,7 @@ async function priceFinderLiveSales(){
    const titleHasParallel=parallelTerms.some(term=>padded.includes(' '+term+' '))||/\/(?:5|10|15|25|50|75|99|150|199)\b/i.test(title);
    if(wantsBase&&titleHasParallel)return false;
    if(!wantsBase&&!padded.includes(' '+variantNorm+' '))return false;
+   if(expectedRun>0&&!new RegExp('\\\\/\\\\s*'+expectedRun+'\\\\b','i').test(title))return false;
    const graded=['psa','bgs','cgc','sgc','tag'].some(g=>padded.includes(' '+g+' '));
    if(condition==='Raw / sin graduar'&&graded)return false;
    if(condition==='PSA 10'&&!padded.includes(' psa 10 '))return false;
@@ -565,7 +574,7 @@ async function priceFinderLiveSales(){
    return '<section class="price-finder-comparables"><b>'+esc(currency)+' · '+rows.length+' ventas coincidentes</b>'+(sufficient?'<div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(values[0],currency)+'</strong></span><span><small>Mediana</small><strong>'+money(med,currency)+'</strong></span><span><small>Máximo</small><strong>'+money(values[values.length-1],currency)+'</strong></span></div><p><b>Máximo orientativo de compra: '+money(maximum,currency)+'</b> <small>(mediana menos '+margin+'% de margen de seguridad)</small></p>':'<p class="source">Muestra insuficiente para recomendar un máximo de compra. Se necesitan al menos 3 ventas coincidentes; la mediana actual es solo orientativa: '+money(med,currency)+'.</p>')+'<div class="price-finder-sales-list">'+rows.map(s=>'<div><span>'+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+'<br>'+esc(s.title)+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,currency)+'</b></div>').join('')+'</div></section>';
   }).join('');
   const rejected=sales.length-exact.length;
-  target.innerHTML='<div class="box"><h3>Ventas cerradas encontradas</h3><p class="source">'+sales.length+' resultados recibidos · '+exact.length+' coincidencias que superan los filtros · '+rejected+' descartadas · búsqueda: '+esc(query)+'</p><p class="source"><b>Carta:</b> '+esc(brand+' '+product+' '+season)+' · '+esc(priceFinderCard.name)+' · nº '+esc(wantedCode)+' · '+esc(subset||'Base')+' · '+esc(variant)+'. No se mezclan monedas, variantes ni estados de graduación.</p>'+(exact.length?sections:'<p class="empty">No hay ventas con identificación suficientemente exacta para esta carta. No calculamos un precio ni un máximo de compra con coincidencias dudosas.</p>')+(rejected?'<details><summary>Ver resultados descartados ('+rejected+')</summary><div class="price-finder-sales-list">'+sales.filter(s=>!exact.includes(s)).map(s=>'<div><span>'+esc(s.title||'Sin título')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div></details>':'')+'</div>';
+  target.innerHTML='<div class="box"><h3>Ventas cerradas encontradas</h3><p class="source">'+sales.length+' resultados recibidos · '+exact.length+' coincidencias que superan los filtros · '+rejected+' descartadas · búsqueda: '+esc(query)+'</p><p class="source"><b>Carta:</b> '+esc(brand+' '+product+' '+season)+' · '+esc(priceFinderCard.name)+' · nº '+esc(wantedCode)+' · '+esc(subset||'Base')+' · '+esc(variant)+(expectedRun?' /'+expectedRun:'')+'. No se mezclan monedas, variantes ni estados de graduación.</p>'+(exact.length?sections:'<p class="empty">No hay ventas con identificación suficientemente exacta para esta carta. No calculamos un precio ni un máximo de compra con coincidencias dudosas.</p>')+(rejected?'<details><summary>Ver resultados descartados ('+rejected+')</summary><div class="price-finder-sales-list">'+sales.filter(s=>!exact.includes(s)).map(s=>'<div><span>'+esc(s.title||'Sin título')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div></details>':'')+'</div>';
  }catch(error){target.innerHTML='<div class="box"><b>No se pudo conectar con el buscador de ventas.</b><p class="source">'+esc(error.message||'Error de conexión')+'</p></div>'}
  finally{button.disabled=false;button.textContent='Buscar ventas y precios'}
 }
