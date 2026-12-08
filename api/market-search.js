@@ -23,8 +23,12 @@ export default async function handler(req, res) {
       signal: AbortSignal.timeout(25000)
     });
     const data = await upstream.json().catch(() => null);
+    const upstreamError = String(data?.error?.message || data?.error || "");
+    if (/no sold items match|no items found|no results/i.test(upstreamError)) {
+      return res.status(200).json({ ok: true, sales: [], noMatch: true, source: "130point / ReefAPI" });
+    }
     if (!upstream.ok || !data || data.ok === false) {
-      return res.status(upstream.status === 429 ? 429 : 502).json({ ok: false, error: data?.error?.message || data?.error || "No se pudo consultar la fuente.", upstreamStatus: upstream.status });
+      return res.status(upstream.status === 429 ? 429 : 502).json({ ok: false, error: upstreamError || "No se pudo consultar la fuente.", upstreamStatus: upstream.status });
     }
     const root = data.data;
     const rows = Array.isArray(root) ? root : (Array.isArray(root?.sales) ? root.sales : Array.isArray(root?.results) ? root.results : Array.isArray(root?.items) ? root.items : []);
