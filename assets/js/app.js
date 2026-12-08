@@ -533,13 +533,13 @@ async function priceFinderLiveSales(){
   const wantedCode=String(priceFinderCard.code||'').trim();
   const seasonMatch=season.match(/(20\d{2})\s*[/–-]\s*(\d{2,4})/);
   const seasonRegex=seasonMatch?new RegExp(seasonMatch[1]+'\\s*[-/]\\s*'+seasonMatch[2].slice(-2),'i'):null;
-  const collectionNeedle=norm(product||col?.name||'');
+  const collectionTokens=norm(product||col?.name||'').split(' ').filter(Boolean);
   const wantsBase=!variant||/^base$/i.test(variant);
   const parallelTerms=['refractor','raywave','wave','beam team','auto','autograph','signature','numbered','orange','blue','red','green','gold','purple','pink','black','aqua','speckle','prism','electric','mini diamonds'];
   const exact=sales.filter(s=>{
    const title=String(s.title||''),t=norm(title);
    if(!wantedName||!t.includes(wantedName))return false;
-   if(collectionNeedle&&!t.includes(collectionNeedle))return false;
+   if(collectionTokens.some(token=>!t.includes(token)))return false;
    if(seasonRegex&&!seasonRegex.test(title))return false;
    const codePhrase=' '+norm(wantedCode)+' ';
    if(!wantedCode||!(' '+t+' ').includes(codePhrase))return false;
