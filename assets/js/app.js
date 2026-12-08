@@ -546,9 +546,11 @@ async function priceFinderLiveSales(){
    const titleHasParallel=parallelTerms.some(term=>(' '+t+' ').includes(' '+term+' '))||/\/(?:5|10|15|25|50|75|99|150|199)\b/i.test(title);
    if(wantsBase&&titleHasParallel)return false;
    if(!wantsBase&&!t.includes(norm(variant)))return false;
-   if(condition==='Raw / sin graduar'&&/\\b(psa|bgs|cgc|sgc|tag)\\s*\\d/i.test(title))return false;
-   if(condition==='PSA 10'&&!/\\bpsa\\s*10\\b/i.test(title))return false;
-   if(condition==='PSA 9'&&!/\\bpsa\\s*9\\b/i.test(title))return false;
+   const titlePadded=' '+t+' ';
+   const graded=['psa','bgs','cgc','sgc','tag'].some(g=>titlePadded.includes(' '+g+' '));
+   if(condition==='Raw / sin graduar'&&graded)return false;
+   if(condition==='PSA 10'&&!titlePadded.includes(' psa 10 '))return false;
+   if(condition==='PSA 9'&&!titlePadded.includes(' psa 9 '))return false;
    return Number(s.price)>0&&/^(EUR|USD|GBP|CAD|AUD)$/i.test(String(s.currency||''));
   });
   const money=(n,c)=>Number(n).toLocaleString('es-ES',{style:'currency',currency:c});
