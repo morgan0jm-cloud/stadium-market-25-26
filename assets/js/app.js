@@ -483,7 +483,7 @@ async function priceFinderLiveSales(){
  let query;
  if(priceFinderCard){
   const col=activeCollection();
-  const product=String(col.product_line||col.name||'').replace(/^\\d{4}\\/\\d{2}\\s*/,'').replace(/^Topps\\s+/i,'').trim();
+  const product=String(col.product_line||col.name||'').replace(/^\d{4}\/\d{2}\s*/,'').replace(/^Topps\\s+/i,'').trim();
   query=[priceFinderCard.name,'Topps',product].filter(Boolean).join(' ');
  }else query=[setHint,typed].filter(Boolean).join(' ');
  if(variant&&variant.toLowerCase()!=='base')query+=' '+variant;
