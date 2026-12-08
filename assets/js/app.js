@@ -489,8 +489,14 @@ async function priceFinderLiveSales(){
  const button=document.getElementById('priceFinderLive');button.disabled=true;button.textContent='Consultando ventas…';
  target.innerHTML='<div class="box"><p class="source">Consultando ventas cerradas en 130point. Los resultados se filtrarán antes de calcular precios.</p></div>';
  try{
-  const response=await fetch('/api/market-search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,limit:30,graded:condition==='Raw / sin graduar'?'raw':undefined})});
-  const result=await response.json();
+  const broadName=priceFinderCard?priceFinderCard.name:typed.split(/[·|]/)[0].trim();
+  const searchQueries=[query,[broadName,'2025-26','Stadium Club Chrome'].filter(Boolean).join(' '),[broadName,'Topps','Stadium Club Chrome'].filter(Boolean).join(' ')].filter((q,i,a)=>q&&a.indexOf(q)===i);
+  let response,result;
+  for(const candidate of searchQueries){
+   response=await fetch('/api/market-search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:candidate,limit:30,graded:condition==='Raw / sin graduar'?'raw':undefined})});
+   result=await response.json();
+   if(!response.ok||Array.isArray(result.sales)&&result.sales.length)break;
+  }
   if(!response.ok){target.innerHTML='<div class="box"><b>'+esc(result.error||'No se pudo consultar la fuente.')+'</b>'+(result.code==='API_NOT_CONFIGURED'?'<p class="source">La conexión necesita una clave gratuita de ReefAPI configurada de forma privada en el servidor. No introduzcas ninguna clave en esta pantalla.</p>':'')+'</div>';return}
   const sales=Array.isArray(result.sales)?result.sales:[];
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
