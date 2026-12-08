@@ -472,7 +472,33 @@ function clearPriceFinder(){
 }
 document.getElementById('priceFinderSearch')?.addEventListener('input',()=>{priceFinderCard=null;renderPriceFinderSelection();priceFinderSuggest()});
 document.getElementById('priceFinderSuggestions')?.addEventListener('click',e=>{const b=e.target.closest('[data-finder-index]');if(!b)return;const box=document.getElementById('priceFinderSuggestions');priceFinderCard=box._matches?.[Number(b.dataset.finderIndex)]||null;if(!priceFinderCard)return;document.getElementById('priceFinderSearch').value=priceFinderCard.name+' · '+priceFinderCard.code;box.hidden=true;box.innerHTML='';document.getElementById('priceFinderCustomVariant').value='';renderPriceFinderSelection();});
+async function priceFinderLiveSales(){
+ const input=document.getElementById('priceFinderSearch'),target=document.getElementById('priceFinderResult'),variantEl=document.getElementById('priceFinderVariant');
+ const typed=String(input?.value||'').trim();if(!typed){target.innerHTML='<p class="empty">Escribe primero el nombre de una carta.</p>';return}
+ const variant=String(document.getElementById('priceFinderCustomVariant')?.value||'').trim()||(priceFinderCard?variantEl.value:'');
+ const setHint=String(document.getElementById('priceFinderSet')?.value||'').trim();
+ const condition=document.getElementById('priceFinderCondition')?.value||'Raw / sin graduar';
+ let query=[priceFinderCard?queryCard(priceFinderCard):[setHint,typed].filter(Boolean).join(' '),variant].filter(Boolean).join(' ');
+ if(condition==='PSA 10')query+=' PSA 10';else if(condition==='PSA 9')query+=' PSA 9';
+ const button=document.getElementById('priceFinderLive');button.disabled=true;button.textContent='Consultando ventas…';
+ target.innerHTML='<div class="box"><p class="source">Consultando ventas cerradas en 130point. No se están mezclando anuncios activos.</p></div>';
+ try{
+  const response=await fetch('/api/market-search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,limit:30,graded:condition==='Raw / sin graduar'?'raw':undefined})});
+  const result=await response.json();
+  if(!response.ok){target.innerHTML='<div class="box"><b>'+esc(result.error||'No se pudo consultar la fuente.')+'</b>'+(result.code==='API_NOT_CONFIGURED'?'<p class="source">La conexión necesita una clave gratuita de ReefAPI configurada de forma privada en el servidor. No introduzcas ninguna clave en esta pantalla.</p>':'')+'</div>';return}
+  const sales=Array.isArray(result.sales)?result.sales:[];
+  const money=(n,c)=>Number(n).toLocaleString('es-ES',{style:'currency',currency:c});
+  const groups={};sales.forEach(s=>{groups[s.currency]=(groups[s.currency]||[]).concat(s)});
+  const sections=Object.entries(groups).map(([currency,rows])=>{
+   const values=rows.map(x=>x.price).sort((a,b)=>a-b),med=priceFinderMedian(values);
+   return '<section class="price-finder-comparables"><b>'+esc(currency)+' · '+rows.length+' ventas encontradas</b><div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(values[0],currency)+'</strong></span><span><small>Mediana</small><strong>'+money(med,currency)+'</strong></span><span><small>Máximo</small><strong>'+money(values[values.length-1],currency)+'</strong></span></div><div class="price-finder-sales-list">'+rows.map(s=>'<div><span>'+esc(s.marketplace)+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+'<br>'+esc(s.title)+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,currency)+'</b></div>').join('')+'</div></section>';
+  }).join('');
+  target.innerHTML='<div class="box"><h3>Ventas cerradas encontradas</h3><p class="source">'+sales.length+' resultados · consulta: '+esc(query)+' · '+esc(result.queriedAt||'')+'</p><p class="source"><b>Control de calidad:</b> estos resultados son coincidencias por texto, no una identificación certificada de la carta. Revisa manualmente colección, número, paralelo, numeración y estado antes de usar sus precios. Las monedas se muestran separadas.</p>'+(sales.length?sections:'<p class="empty">La fuente no ha devuelto ventas para esta búsqueda.</p>')+'</div>';
+ }catch(error){target.innerHTML='<div class="box"><b>No se pudo conectar con el buscador de ventas.</b><p class="source">'+esc(error.message||'Error de conexión')+'</p></div>'}
+ finally{button.disabled=false;button.textContent='Consultar ventas cerradas en directo'};
+}
 document.getElementById('priceFinderAnalyse')?.addEventListener('click',runPriceFinder);
+document.getElementById('priceFinderLive')?.addEventListener('click',priceFinderLiveSales);
 document.getElementById('priceFinderClear')?.addEventListener('click',clearPriceFinder);
 document.getElementById('priceFinderSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){const box=document.getElementById('priceFinderSuggestions');if(!box.hidden&&box._matches?.length){priceFinderCard=box._matches[0];document.getElementById('priceFinderSearch').value=priceFinderCard.name+' · '+priceFinderCard.code;box.hidden=true;renderPriceFinderSelection()}else runPriceFinder()}});
 
