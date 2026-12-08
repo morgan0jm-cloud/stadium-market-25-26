@@ -12,6 +12,20 @@ export default async function handler(req, res) {
   if (query.length < 3 || query.length > 180) return res.status(400).json({ ok: false, error: "La búsqueda debe tener entre 3 y 180 caracteres." });
   const limit = Math.max(10, Math.min(50, Number(body.limit) || 30));
   const payload = { query, limit };
+  // Best-effort protection for the free API quota on warm serverless instances.
+  const now = Date.now();
+  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+  const limits = globalThis.__cardvaultMarketLimits || (globalThis.__cardvaultMarketLimits = new Map());
+  const cache = globalThis.__cardvaultMarketCache || (globalThis.__cardvaultMarketCache = new Map());
+  for (const [k, v] of limits) if (now - v.start > 10 * 60 * 1000) limits.delete(k);
+  for (const [k, v] of cache) if (now - v.time > 90 * 1000) cache.delete(k);
+  const cacheKey = [query.toLowerCase(), limit, body.graded || "", body.grader || "", body.grade || ""].join("|");
+  const cached = cache.get(cacheKey);
+  if (cached) return res.status(200).json({ ...cached.data, cached: true });
+  const usage = limits.get(ip) || { start: now, count: 0 };
+  if (usage.count >= 10) return res.status(429).json({ ok: false, code: "LOCAL_RATE_LIMIT", error: "Has alcanzado el límite temporal de búsquedas. Espera unos minutos antes de volver a consultar." });
+  usage.count += 1;
+  limits.set(ip, usage);
   if (["PSA", "BGS", "CGC", "SGC", "TAG"].includes(String(body.grader || "").toUpperCase())) payload.grader = String(body.grader).toUpperCase();
   if (/^\d{1,2}(\.\d)?$/.test(String(body.grade || ""))) payload.grade = String(body.grade);
   if (body.graded === "raw") payload.graded = "raw";
@@ -44,7 +58,9 @@ export default async function handler(req, res) {
       grade: r.grading || r.grade || null,
       image: r.image || r.image_url || null
     })).filter(r => r.title && Number.isFinite(r.price) && r.price > 0 && /^[A-Z]{3}$/.test(r.currency));
-    return res.status(200).json({ ok: true, sales, meta: data.meta || {}, stats: root?.stats || null, source: "130point / ReefAPI", queriedAt: new Date().toISOString() });
+    const result = { ok: true, sales, meta: data.meta || {}, stats: root?.stats || null, source: "130point / ReefAPI", queriedAt: new Date().toISOString() };
+    cache.set(cacheKey, { time: now, data: result });
+    return res.status(200).json(result);
   } catch (error) {
     return res.status(504).json({ ok: false, error: "Tiempo de espera agotado consultando ventas." });
   }
