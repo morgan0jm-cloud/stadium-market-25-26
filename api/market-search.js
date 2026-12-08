@@ -39,7 +39,9 @@ export default async function handler(req, res) {
     const data = await upstream.json().catch(() => null);
     const upstreamError = String(data?.error?.message || data?.error || "");
     if (/no sold items match|no items found|no results/i.test(upstreamError)) {
-      return res.status(200).json({ ok: true, sales: [], noMatch: true, source: "130point / ReefAPI" });
+      const emptyResult = { ok: true, sales: [], noMatch: true, source: "130point / ReefAPI" };
+      cache.set(cacheKey, { time: now, data: emptyResult });
+      return res.status(200).json(emptyResult);
     }
     if (!upstream.ok || !data || data.ok === false) {
       return res.status(upstream.status === 429 ? 429 : 502).json({ ok: false, error: upstreamError || "No se pudo consultar la fuente.", upstreamStatus: upstream.status });
