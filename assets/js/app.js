@@ -478,7 +478,15 @@ async function priceFinderLiveSales(){
  const variant=String(document.getElementById('priceFinderCustomVariant')?.value||'').trim()||(priceFinderCard?variantEl.value:'');
  const setHint=String(document.getElementById('priceFinderSet')?.value||'').trim();
  const condition=document.getElementById('priceFinderCondition')?.value||'Raw / sin graduar';
- let query=[priceFinderCard?queryCard(priceFinderCard):[setHint,typed].filter(Boolean).join(' '),variant].filter(Boolean).join(' ');
+ // 130point search works better with broad player + product terms. Avoid internal checklist
+ // sections, card numbers, duplicated season text and the generic "Base" label.
+ let query;
+ if(priceFinderCard){
+  const col=activeCollection();
+  const product=String(col.product_line||col.name||'').replace(/^\\d{4}\\/\\d{2}\\s*/,'').replace(/^Topps\\s+/i,'').trim();
+  query=[priceFinderCard.name,'Topps',product].filter(Boolean).join(' ');
+ }else query=[setHint,typed].filter(Boolean).join(' ');
+ if(variant&&variant.toLowerCase()!=='base')query+=' '+variant;
  if(condition==='PSA 10')query+=' PSA 10';else if(condition==='PSA 9')query+=' PSA 9';
  const button=document.getElementById('priceFinderLive');button.disabled=true;button.textContent='Consultando ventas…';
  target.innerHTML='<div class="box"><p class="source">Consultando ventas cerradas en 130point. No se están mezclando anuncios activos.</p></div>';
