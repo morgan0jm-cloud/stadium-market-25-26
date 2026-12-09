@@ -456,7 +456,7 @@ function saveCollectionItemEdit(){const x=collectionItems.find(v=>v.id===editing
  if(section)activeChips.push(['section',section]);
  if(q)activeChips.push(['search','Búsqueda: '+q]);
  const chipHost=document.getElementById('collectionActiveChips');
- if(chipHost)chipHost.innerHTML=activeChips.length?activeChips.map(([type,label])=>'<button type="button" class="collection-filter-chip" data-clear-collection-filter="'+type+'">'+esc(label)+' <span aria-hidden="true">×</span></button>').join('')+'<button type="button" class="collection-filter-clear" data-clear-collection-filter="all">Limpiar filtros</button>':'';
+ if(chipHost)chipHost.innerHTML=activeChips.length?activeChips.map(([type,label])=>'<button type="button" class="collection-filter-chip" data-clear-collection-filter="'+type+'">'+esc(label)+' <span aria-hidden="true">×</span></button>').join('')+'<button type="button" class="collection-filter-clear" data-clear-collection-filter="all">Limpiar filtros</button>':'';const filterSummary=document.querySelector('#collectionFilters summary');if(filterSummary)filterSummary.textContent='Filtros de colección'+(activeChips.length?' · '+activeChips.length:'');
 
  const groups=new Map();
  filtered.forEach(x=>{const groupKey=x.collectionId+'::'+x.cardKey;let g=groups.get(groupKey);if(!g){g={card:x.c,collectionId:x.collectionId,collectionName:x.collectionName,items:[],qty:0,cost:0,value:0,valuedCost:0,valuedQty:0};groups.set(groupKey,g)}g.items.push(x);g.qty+=Number(x.qty||0);g.cost+=Number(x.qty||0)*Number(x.unitCost||0);if(Number(x.marketValue||0)>0){g.value+=Number(x.qty||0)*Number(x.marketValue||0);g.valuedCost+=Number(x.qty||0)*Number(x.unitCost||0);g.valuedQty+=Number(x.qty||0)}});
