@@ -912,3 +912,10 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 .collection-filter-details[open]>summary:after{content:'−'}
 .collection-filter-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 0 10px}
 @media(max-width:520px){.collection-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.collection-toolbar input{grid-column:1/-1}.collection-filter-controls{grid-template-columns:minmax(0,1fr)}}
+
+/* Puntos de recuperación (data-safety.js) */
+.recovery-box{margin-top:12px}
+.recovery-box summary{cursor:pointer;padding:6px 0}
+.recovery-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(0,0,0,.08);min-width:0}
+.recovery-row span{min-width:0;overflow-wrap:anywhere}
+.recovery-row .btn{flex:0 0 auto}
