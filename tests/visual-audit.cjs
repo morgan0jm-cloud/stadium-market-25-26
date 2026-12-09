@@ -45,6 +45,10 @@ fs.mkdirSync(outDir, { recursive: true });
         missingImages: [...document.querySelectorAll('#cards img')].filter(img => !img.complete || img.naturalWidth === 0).length
       }));
       results.push({ viewport: viewport.name, view: 'cards', ...initial });
+      if(viewport.name==='mobile-390'){
+        const columns=await page.locator('#cards').evaluate(el=>getComputedStyle(el).gridTemplateColumns);
+        if(columns.split(' ').length!==2)errors.push('catalog: mobile card grid is not two columns ('+columns+')');
+      }
       const coverageColors = await page.evaluate(() => ({
         heading: getComputedStyle(document.querySelector('#photoCoverage .photo-coverage-head b')).color,
         summary: getComputedStyle(document.querySelector('#photoCoverage .photo-coverage-head small')).color,
