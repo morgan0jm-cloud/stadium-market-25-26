@@ -212,11 +212,11 @@ fs.mkdirSync(outDir, { recursive: true });
           errors.push(viewport.name + ': card detail did not open after clicking Ficha / valorar');
         }
       }
-      // Regression: UCC variants must be fully loaded and addable to inventory.
+      // Regression: Stadium Club Chrome variants must be fully loaded and addable to inventory.
       if (viewport.name === 'mobile-390') {
         const collection = page.locator('#collectionSelect');
         const uccValue = await collection.locator('option').evaluateAll(options => {
-          const option = options.find(o => /Topps Chrome UEFA Club Competitions/i.test(o.textContent || ''));
+          const option = options.find(o => /2025/26 Topps UEFA Stadium Club Chrome/i.test(o.textContent || ''));
           return option ? option.value : null;
         });
         if (!uccValue) {
@@ -224,15 +224,15 @@ fs.mkdirSync(outDir, { recursive: true });
         } else {
           await collection.selectOption(uccValue);
           await page.waitForTimeout(1200);
-          await page.evaluate(() => window.openCard(encodeURIComponent('Base|57|Max Dowman')));
+          await page.evaluate(() => window.openCard(encodeURIComponent('Base|5|Max Dowman')));
           const variantValues = await page.locator('#ciVariant option').evaluateAll(options => options.map(o => o.value));
-          if (!variantValues.includes('Raywave')) errors.push('variant inventory: Raywave missing from Max Dowman #57 (' + variantValues.length + ' variants)');
-          if (!variantValues.includes('Gold Refractor')) errors.push('variant inventory: Gold Refractor missing from Max Dowman #57');
+          if (!variantValues.includes('Ray Wave')) errors.push('variant inventory: Ray Wave missing from Stadium Club Chrome Max Dowman #5 (' + variantValues.length + ' variants)');
+          if (!variantValues.includes('Gold Refractor')) errors.push('variant inventory: Gold Refractor missing from Stadium Club Chrome Max Dowman #5');
           if (variantValues.length < 70) errors.push('variant inventory: expected at least 70 variants, got ' + variantValues.length);
-          if (variantValues.includes('Raywave') && variantValues.includes('Gold Refractor')) {
+          if (variantValues.includes('Ray Wave') && variantValues.includes('Gold Refractor')) {
             await page.evaluate(() => {
               const select=document.getElementById('ciVariant');
-              select.value='Raywave';select.dispatchEvent(new Event('change',{bubbles:true}));
+              select.value='Ray Wave';select.dispatchEvent(new Event('change',{bubbles:true}));
               document.getElementById('ciQty').value='1';
               document.getElementById('ciSerialNumbers').value='';
               window.addCollectionItem();
@@ -242,8 +242,8 @@ fs.mkdirSync(outDir, { recursive: true });
               window.addCollectionItem();
             });
             const savedVariants = await page.locator('#cardCollectionItems').innerText();
-            if (!savedVariants.includes('Raywave') || !savedVariants.includes('Gold Refractor') || !savedVariants.includes('12/50')) {
-              errors.push('variant inventory: Raywave and numbered Gold Refractor were not both saved (' + savedVariants.slice(0,500) + ')');
+            if (!savedVariants.includes('Ray Wave') || !savedVariants.includes('Gold Refractor') || !savedVariants.includes('12/50')) {
+              errors.push('variant inventory: Ray Wave and numbered Gold Refractor were not both saved (' + savedVariants.slice(0,500) + ')');
             }
           }
         }
