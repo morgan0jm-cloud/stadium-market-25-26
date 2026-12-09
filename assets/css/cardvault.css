@@ -821,3 +821,6 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 #collectionView .portfolio-bar-row small{color:#c4d2de!important}
 #modal .cv-sale-history .oddsrow{color:#eaf2f8!important}
 #modal .cv-sale-history .oddsrow small{color:#c4d2de!important}
+
+/* Profit-by-category rows sit on the light collection panel */
+#collectionView .portfolio-bar-row small{color:#526579!important}
