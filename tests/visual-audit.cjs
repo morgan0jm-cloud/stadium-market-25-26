@@ -81,9 +81,10 @@ fs.mkdirSync(outDir, { recursive: true });
           if (view === 'odds') {
             const colors = await page.evaluate(() => ({
               header: document.querySelector('#oddsView .odds-matrix thead th') ? getComputedStyle(document.querySelector('#oddsView .odds-matrix thead th')).color : null,
-              firstCell: document.querySelector('#oddsView .odds-matrix tbody td:first-child') ? getComputedStyle(document.querySelector('#oddsView .odds-matrix tbody td:first-child')).color : null
+              firstCell: document.querySelector('#oddsView .odds-matrix tbody td:first-child') ? getComputedStyle(document.querySelector('#oddsView .odds-matrix tbody td:first-child')).color : null,
+              duplicateHeader: !!document.querySelector('#oddsView .oddsrow.head')
             }));
-            if (colors.header !== 'rgb(234, 242, 248)' || colors.firstCell !== 'rgb(234, 242, 248)') errors.push(viewport.name + ': odds matrix contrast regression ' + JSON.stringify(colors));
+            if (colors.header !== 'rgb(234, 242, 248)' || colors.firstCell !== 'rgb(234, 242, 248)' || colors.duplicateHeader) errors.push(viewport.name + ': odds matrix contrast/header regression ' + JSON.stringify(colors));
           }
           if (view === 'favorites') {
             const color = await page.locator('#favView .empty').evaluate(el => getComputedStyle(el).color).catch(() => null);
