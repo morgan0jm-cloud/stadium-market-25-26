@@ -769,3 +769,15 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 #cards .row .btn:nth-child(2),#favCards .row .btn:nth-child(2),
 #cards .row .btn:nth-child(3),#favCards .row .btn:nth-child(3){grid-column:auto!important;min-width:0!important}
 #cards .row .btn,#favCards .row .btn{min-height:38px!important;padding:7px 5px!important;font-size:10px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+
+
+/* Audit remediation 2026-12-09: enforce view isolation and readable empty/photo states */
+.hide{display:none!important}
+#cards .photo-placeholder,#favCards .photo-placeholder{color:#46566a!important;background:#f1f4f7!important;border-color:#cbd5e1!important}
+#cards .photo-placeholder b,#favCards .photo-placeholder b{color:#26384d!important}
+#cards .photo-placeholder span,#favCards .photo-placeholder span{color:#46566a!important}
+.collection-thumb-empty{color:#46566a!important}
+#cards .card-market-signal.empty b,#favCards .card-market-signal.empty b{color:#f2f7fb!important}
+#cards .row,#favCards .row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important}
+#cards .row>.btn:first-child,#favCards .row>.btn:first-child{grid-column:1/-1!important}
+#cards .row>.btn:nth-child(2),#cards .row>.btn:nth-child(3),#favCards .row>.btn:nth-child(2),#favCards .row>.btn:nth-child(3){grid-column:auto!important}
