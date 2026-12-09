@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const baseURL = process.env.CARDVAULT_URL || 'https://stadium-market-25-26-web.vercel.app';
+const baseURL = process.env.CARDVAULT_URL || 'https://stadium-market-25-26-8vd3x4ux6-morgan-2641.vercel.app';
 const outDir = path.resolve('artifacts');
 fs.mkdirSync(outDir, { recursive: true });
 
