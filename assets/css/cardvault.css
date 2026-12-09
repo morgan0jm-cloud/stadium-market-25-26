@@ -797,3 +797,7 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 #cards .card-market-signal small,#favCards .card-market-signal small{color:#c4d2de!important}
 #cards .radar-target,#favCards .radar-target{color:#80520a!important}
 #cards .radar-target b,#favCards .radar-target b{color:#704500!important}
+
+
+/* Radar empty state uses a dark translucent panel: keep its instruction text light */
+#radarList .empty{color:#eaf2f8!important}
