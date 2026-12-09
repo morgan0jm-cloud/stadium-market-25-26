@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - 'tests/**'
+      - 'assets/css/**'
+      - 'assets/js/**'
+      - 'index.html'
+      - 'sw.js'
       - '.github/workflows/cardvault-visual-audit.yml'
   workflow_dispatch:
     inputs:
