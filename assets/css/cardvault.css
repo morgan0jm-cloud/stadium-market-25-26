@@ -824,3 +824,22 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 
 /* Profit-by-category rows sit on the light collection panel */
 #collectionView .portfolio-bar-row small{color:#526579!important}
+
+
+/* Final contrast sweep: dark interactive panels and dynamic states */
+.more-menu button{color:#eaf2f8!important}
+.more-menu button:hover{background:#eef3f8!important;color:#23364d!important}
+.bulk-catalog-toolbar{color:#eaf2f8!important}
+.bulk-catalog-toolbar small{color:#c4d2de!important}
+#priceFinderSuggestions .price-finder-suggestion{color:#eaf2f8!important}
+#priceFinderSuggestions .price-finder-suggestion small{color:#c4d2de!important}
+#priceFinderSuggestions .price-finder-suggestion:hover{background:#1b3040!important}
+.price-finder-recommendation{color:#eaf2f8!important}
+.price-finder-recommendation small{color:#c4d2de!important}
+.price-finder-recommendation strong{color:#ffffff!important}
+.price-finder-recommendation span{color:#dce7ee!important}
+.graded-company-group{color:#eaf2f8!important}
+.graded-company-group .graded-comp-row small,.graded-company-group .graded-comp-value small{color:#c4d2de!important}
+.graded-company-group .graded-comp-actions a{color:#8dcaff!important}
+#modal .cv-sale-help{color:#dce7ee!important}
+#modalPhoto .marketlinks a{color:#8dcaff!important}
