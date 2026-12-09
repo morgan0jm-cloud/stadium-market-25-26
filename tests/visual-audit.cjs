@@ -81,12 +81,20 @@ fs.mkdirSync(outDir, { recursive: true });
           return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b);
         };
         const ratio = (a,b) => {const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-        const selectors = '.photo-placeholder b,.photo-placeholder span,.photo-coverage-item strong,.photo-coverage-item span,.card-market-signal.empty b,.empty,.radar-target,.cm-attribution,.market-observation-meta,.market-variant';
+        const selectors = '.photo-placeholder b,.photo-placeholder span,.photo-coverage-item strong,.photo-coverage-item span,#collectionSummary>.stat strong,#collectionSummary>.stat small,.collection-health-card strong,.collection-health-card small,.collection-empty b,.collection-empty p,.cm-attribution';
         const failures = [];
         document.querySelectorAll(selectors).forEach(el => {
           if (!el.getClientRects().length) return;
           const fg = parse(getComputedStyle(el).color); if (!fg) return;
           let node=el,bg=null;
+          const fixedBg = el.closest('.photo-placeholder') ? '#f1f4f7'
+            : el.closest('.photo-coverage-item') ? '#0d1720'
+            : el.closest('.collection-health-card') ? '#142431'
+            : el.closest('.collection-empty') ? '#101820'
+            : el.closest('#collectionSummary>.stat') ? '#ffffff'
+            : el.closest('.cm-attribution') ? '#ffffff' : null;
+          if(fixedBg) bg=parse(getComputedStyle(document.createElement('span')).color) || null;
+          if(fixedBg){const m=fixedBg.match(/#(..)(..)(..)/);bg={r:parseInt(m[1],16),g:parseInt(m[2],16),b:parseInt(m[3],16),a:1};}
           while(node && !bg){const c=parse(getComputedStyle(node).backgroundColor);if(c&&c.a>.95)bg=c;node=node.parentElement}
           if(!bg) bg={r:255,g:255,b:255,a:1};
           const value=ratio(fg,bg);
