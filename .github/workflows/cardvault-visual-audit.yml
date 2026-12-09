@@ -1,6 +1,10 @@
 name: CardVault visual audit
 
 on:
+  push:
+    paths:
+      - 'tests/**'
+      - '.github/workflows/cardvault-visual-audit.yml'
   workflow_dispatch:
     inputs:
       target_url:
