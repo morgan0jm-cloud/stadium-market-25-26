@@ -216,11 +216,11 @@ fs.mkdirSync(outDir, { recursive: true });
       if (viewport.name === 'mobile-390') {
         const collection = page.locator('#collectionSelect');
         const uccValue = await collection.locator('option').evaluateAll(options => {
-          const option = options.find(o => /2025/26 Topps UEFA Stadium Club Chrome/i.test(o.textContent || ''));
+          const option = options.find(o => /2025\/26 Topps UEFA Stadium Club Chrome/i.test(o.textContent || ''));
           return option ? option.value : null;
         });
         if (!uccValue) {
-          errors.push('variant inventory: UCC collection option missing');
+          errors.push('variant inventory: Stadium Club Chrome collection option missing');
         } else {
           await collection.selectOption(uccValue);
           await page.waitForTimeout(1200);
