@@ -10,20 +10,16 @@ function restoreCollectionState(id){const s=collectionStateStore[id]||{};prices=
 function renderCollectionPicker(){const sel=document.getElementById('collectionSelect');if(!sel)return;sel.innerHTML=collectionCatalog.map(c=>`<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.season||'')}</option>`).join('');sel.value=activeCollectionId;const c=activeCollection();document.getElementById('collectionContext').textContent=`${c.brand||'Topps'} · ${c.product_line||c.name} · ${c.cards??cards.length} cartas catalogadas`}
 async function loadCollectionCatalog(){try{const headers={apikey:SUPABASE_PUBLISHABLE_KEY,'Accept-Profile':'stadium_market'};const r=await fetch(SUPABASE_URL+'/rest/v1/collections?select=id,name,season,brand,product_line,region,checklist_source_url,odds_source_url&order=season.desc,name.asc',{headers});if(!r.ok)throw new Error('collections HTTP '+r.status);const rows=await r.json();if(!rows.length)return;collectionCatalog=rows.map(c=>({...c,cards:undefined,odds:undefined}));if(!collectionCatalog.some(c=>c.id===activeCollectionId))activeCollectionId=collectionCatalog[0].id;renderCollectionPicker();await loadCollectionData(activeCollectionId);}catch(e){console.warn('Catálogo de colecciones: se usa catálogo local',e);renderCollectionPicker()}}
 async function loadCollectionData(id){const headers={apikey:SUPABASE_PUBLISHABLE_KEY,'Accept-Profile':'stadium_market'};const [cr,or]=await Promise.all([fetch(SUPABASE_URL+'/rest/v1/cards?collection_id=eq.'+id+'&select=id,card_number,player_name,team_name,subset,is_rookie,is_autograph,card_type,image_url&order=subset,card_number&limit=5000',{headers}),fetch(SUPABASE_URL+'/rest/v1/odds?collection_id=eq.'+id+'&select=product_name,configuration,variant_name,odds_text&limit=5000',{headers})]);if(!cr.ok)throw new Error('cards HTTP '+cr.status);if(!or.ok)throw new Error('odds HTTP '+or.status);const [db,od]=await Promise.all([cr.json(),or.json()]);if(!db.length)throw new Error('La colección no tiene checklist cargada');const cardIds=db.map(x=>x.id);
-const variantBatches=Array.from({length:Math.ceil(cardIds.length/100)},(_,i)=>cardIds.slice(i*100,(i+1)*100));
-const variantBatchRows=await Promise.all(variantBatches.map(async batch=>{
- const rows=[];let offset=0;const pageSize=1000;
- while(true){
-  const headersPage={...headers,'Range-Unit':'items','Range':offset+'-'+(offset+pageSize-1)};
-  const response=await fetch(SUPABASE_URL+'/rest/v1/card_variants?card_id=in.('+batch.join(',')+')&select=id,card_id,variant_name,parallel_group,serial_number,print_run,is_numbered,is_auto,is_relic,source,source_odds_name&order=card_id.asc,variant_name.asc,id.asc&limit='+pageSize,{headers:headersPage});
-  if(response.status===416&&offset>0)break;
-  if(!response.ok)throw new Error('card_variants HTTP '+response.status+' (rango '+offset+')');
-  const page=await response.json();rows.push(...page);
-  if(page.length<pageSize)break;
-  offset+=pageSize;
- }
- return rows;
-}));
+const variantBatches=Array.from({length:Math.ceil(cardIds.length/10)},(_,i)=>cardIds.slice(i*10,(i+1)*10));
+const variantBatchRows=[];
+for(let i=0;i<variantBatches.length;i+=8){
+ const group=await Promise.all(variantBatches.slice(i,i+8).map(async batch=>{
+  const response=await fetch(SUPABASE_URL+'/rest/v1/card_variants?card_id=in.('+batch.join(',')+')&select=id,card_id,variant_name,parallel_group,serial_number,print_run,is_numbered,is_auto,is_relic,source,source_odds_name&order=card_id.asc,variant_name.asc,id.asc&limit=1000',{headers});
+  if(!response.ok)throw new Error('card_variants HTTP '+response.status+' (bloque '+(i+1)+')');
+  return response.json();
+ }));
+ variantBatchRows.push(...group);
+}
 const variantRows=variantBatchRows.flat();
 const variantsByCard=new Map();
 for(const v of variantRows){if(!variantsByCard.has(v.card_id))variantsByCard.set(v.card_id,[]);variantsByCard.get(v.card_id).push(v)}
