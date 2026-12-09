@@ -229,22 +229,22 @@ fs.mkdirSync(outDir, { recursive: true });
           if (!collectionFlowOpen) errors.push('collection button: Mi colección did not open the add-to-inventory form');
           const variantValues = await page.locator('#ciVariant option').evaluateAll(options => options.map(o => o.value));
           if (!variantValues.includes('Ray Wave')) errors.push('variant inventory: Ray Wave missing from Stadium Club Chrome Max Dowman #5 (' + variantValues.length + ' variants)');
-          if (!variantValues.includes('Gold Refractor')) errors.push('variant inventory: Gold Refractor missing from Stadium Club Chrome Max Dowman #5');
+          if (!variantValues.includes('Gold Refractor /50')) errors.push('variant inventory: Gold Refractor missing from Stadium Club Chrome Max Dowman #5');
           if (variantValues.length < 50) errors.push('variant inventory: expected at least 50 variants, got ' + variantValues.length);
-          if (variantValues.includes('Ray Wave') && variantValues.includes('Gold Refractor')) {
+          if (variantValues.includes('Ray Wave') && variantValues.includes('Gold Refractor /50')) {
             await page.evaluate(() => {
               const select=document.getElementById('ciVariant');
               select.value='Ray Wave';select.dispatchEvent(new Event('change',{bubbles:true}));
               document.getElementById('ciQty').value='1';
               document.getElementById('ciSerialNumbers').value='';
               window.addCollectionItem();
-              select.value='Gold Refractor';select.dispatchEvent(new Event('change',{bubbles:true}));
+              select.value='Gold Refractor /50';select.dispatchEvent(new Event('change',{bubbles:true}));
               document.getElementById('ciQty').value='1';
               document.getElementById('ciSerialNumbers').value='12/50';
               window.addCollectionItem();
             });
             const savedVariants = await page.locator('#cardCollectionItems').innerText();
-            if (!savedVariants.includes('Ray Wave') || !savedVariants.includes('Gold Refractor') || !savedVariants.includes('12/50')) {
+            if (!savedVariants.includes('Ray Wave') || !savedVariants.includes('Gold Refractor /50') || !savedVariants.includes('12/50')) {
               errors.push('variant inventory: Ray Wave and numbered Gold Refractor were not both saved (' + savedVariants.slice(0,500) + ')');
             }
           }
