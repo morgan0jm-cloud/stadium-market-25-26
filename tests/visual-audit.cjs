@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const baseURL = process.env.CARDVAULT_URL || 'https://stadium-market-25-26-5p739cpt4-morgan-2641.vercel.app';
+const baseURL = process.env.CARDVAULT_URL || 'https://stadium-market-25-26-web.vercel.app';
 const outDir = path.resolve('artifacts');
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -210,6 +210,42 @@ fs.mkdirSync(outDir, { recursive: true });
           await page.screenshot({ path: path.join(outDir, viewport.name + '-card-detail-viewport.png') });
         } else {
           errors.push(viewport.name + ': card detail did not open after clicking Ficha / valorar');
+        }
+      }
+      // Regression: UCC variants must be fully loaded and addable to inventory.
+      if (viewport.name === 'mobile-390') {
+        const collection = page.locator('#collectionSelect');
+        const uccValue = await collection.locator('option').evaluateAll(options => {
+          const option = options.find(o => /Topps Chrome UEFA Club Competitions/i.test(o.textContent || ''));
+          return option ? option.value : null;
+        });
+        if (!uccValue) {
+          errors.push('variant inventory: UCC collection option missing');
+        } else {
+          await collection.selectOption(uccValue);
+          await page.waitForTimeout(1200);
+          await page.evaluate(() => window.openCard(encodeURIComponent('Base|131|Luis Henrique')));
+          const variantValues = await page.locator('#ciVariant option').evaluateAll(options => options.map(o => o.value));
+          if (!variantValues.includes('Raywave')) errors.push('variant inventory: Raywave missing from Luis Henrique #131 (' + variantValues.length + ' variants)');
+          if (!variantValues.includes('Gold Refractor')) errors.push('variant inventory: Gold Refractor missing from Luis Henrique #131');
+          if (variantValues.length < 70) errors.push('variant inventory: expected at least 70 variants, got ' + variantValues.length);
+          if (variantValues.includes('Raywave') && variantValues.includes('Gold Refractor')) {
+            await page.evaluate(() => {
+              const select=document.getElementById('ciVariant');
+              select.value='Raywave';select.dispatchEvent(new Event('change',{bubbles:true}));
+              document.getElementById('ciQty').value='1';
+              document.getElementById('ciSerialNumbers').value='';
+              window.addCollectionItem();
+              select.value='Gold Refractor';select.dispatchEvent(new Event('change',{bubbles:true}));
+              document.getElementById('ciQty').value='1';
+              document.getElementById('ciSerialNumbers').value='12/50';
+              window.addCollectionItem();
+            });
+            const savedVariants = await page.locator('#cardCollectionItems').innerText();
+            if (!savedVariants.includes('Raywave') || !savedVariants.includes('Gold Refractor') || !savedVariants.includes('12/50')) {
+              errors.push('variant inventory: Raywave and numbered Gold Refractor were not both saved (' + savedVariants.slice(0,500) + ')');
+            }
+          }
         }
       }
       await context.close();
