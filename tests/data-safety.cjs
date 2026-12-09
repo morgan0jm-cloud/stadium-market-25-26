@@ -109,6 +109,30 @@ const ids = page => page.evaluate(() => globalInventoryRecords().map(r => r.coll
       await ctx.close();
     }
 
+    // Mi colección: ficha de copias y eliminación en otro producto sin cambiar de catálogo (sin conexión)
+    {
+      const ctx = await newContext(browser);
+      const { page, errors } = await openSeeded(ctx, seedStore(base, L));
+      await page.evaluate(() => setActiveView('collection'));
+      await page.waitForTimeout(300);
+      const tiles = await page.locator('#collectionList .cv-tile').count();
+      check('Mi colección muestra una ficha por carta y producto', tiles === 4, String(tiles));
+      const cols = await page.locator('#collectionList .cv-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+      check('Dos cartas por fila en móvil', cols === 2, String(cols));
+      await page.locator('#collectionList .cv-tile', { hasText: 'Test Siete' }).click();
+      check('Tocar una carta abre sus copias', await page.locator('#cvGroupSheet:not([hidden]) .cv-copy').count() === 1);
+      await page.locator('#cvGroupSheet [data-cv-delete]').click();
+      await page.waitForTimeout(300);
+      const after = await ids(page);
+      check('Eliminar copia de otro producto funciona sin conexión', !after.includes('ffff:t-b1') && after.length === 3, after.join(','));
+      check('El catálogo activo no cambia al eliminar', await page.evaluate(L => activeCollectionId === L, L));
+      check('La hoja se cierra al quedarse sin copias', await page.locator('#cvGroupSheet[hidden]').count() === 1);
+      await page.reload(); await page.waitForTimeout(800);
+      check('La eliminación persiste tras recargar', !(await ids(page)).includes('ffff:t-b1'));
+      check('Sin errores JavaScript (Mi colección)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
     // 11. Exportar e importar backup (ida y vuelta) + punto de recuperación previo a importar
     {
       const ctx = await newContext(browser);

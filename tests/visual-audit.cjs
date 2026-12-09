@@ -97,7 +97,7 @@ fs.mkdirSync(outDir, { recursive: true });
           if (state.scrollWidth > state.width + 1) errors.push(viewport.name + ': horizontal overflow in ' + view);
           if (view === 'collection') {
             if(viewport.name==='mobile-390'){
-              await page.waitForFunction(()=>document.querySelectorAll('#collectionList .collection-card').length>=2,null,{timeout:30000}).catch(()=>{});
+              await page.waitForFunction(()=>document.querySelectorAll('#collectionList .cv-tile').length>=2,null,{timeout:30000}).catch(()=>{});
               const globalText=await page.locator('#collectionList').innerText();
               if(!globalText.includes('Audit Stadium Card')||!globalText.includes('Audit UCC Card'))errors.push('global inventory: did not aggregate cards from Stadium Club and UCC ('+globalText.slice(0,400)+')');
               await page.locator('#collectionFilters').evaluate(el=>{el.open=true});
@@ -115,27 +115,21 @@ fs.mkdirSync(outDir, { recursive: true });
                 const clearedText=await page.locator('#collectionList').innerText();
                 if(!clearedText.includes('Audit Stadium Card')||!clearedText.includes('Audit UCC Card'))errors.push('global inventory: clearing product chip did not restore all cards');
               }
-              const cols=await page.locator('#collectionList .collection-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns);
+              const cols=await page.locator('#collectionList .cv-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns);
               if(cols.split(' ').length!==2)errors.push('global inventory: mobile collection grid is not two columns ('+cols+')');
             }
-            const colors = await page.evaluate(() => ({
-              kpiText: getComputedStyle(document.querySelector('#collectionSummary>.stat strong')).color,
-              kpiBg: getComputedStyle(document.querySelector('#collectionSummary>.stat')).backgroundColor,
-              healthText: document.querySelector('.collection-health-card strong') ? getComputedStyle(document.querySelector('.collection-health-card strong')).color : null,
-              emptyText: document.querySelector('.collection-empty b') ? getComputedStyle(document.querySelector('.collection-empty b')).color : null
-            }));
-            if (colors.kpiText !== 'rgb(23, 43, 59)' || colors.kpiBg !== 'rgb(255, 255, 255)') errors.push(viewport.name + ': collection KPI contrast regression ' + JSON.stringify(colors));
-            if (colors.healthText && colors.healthText !== 'rgb(255, 255, 255)') errors.push(viewport.name + ': collection health text contrast regression ' + JSON.stringify(colors));
-            if (colors.emptyText && colors.emptyText !== 'rgb(255, 255, 255)') errors.push(viewport.name + ': collection empty-state contrast regression ' + JSON.stringify(colors));
-            const inventory = await page.evaluate(() => {
-              const root=document.querySelector('#collectionView');
-              const card=document.createElement('article');card.className='collection-card';
-              card.innerHTML='<div class="collection-card-title"><b>Player</b><small>Season</small></div><div class="collection-card-metrics"><div><small>Copies</small><b>1</b></div></div><div class="collection-variant"><div class="collection-variant-main"><b>Gold /50</b><small>Parallel detail</small></div></div>';
-              root.appendChild(card);
-              const values={card:getComputedStyle(card).color,titleSmall:getComputedStyle(card.querySelector('.collection-card-title small')).color,metricSmall:getComputedStyle(card.querySelector('.collection-card-metrics small')).color,variantSmall:getComputedStyle(card.querySelector('.collection-variant-main small')).color};
-              card.remove();return values;
+            const colors = await page.evaluate(() => {
+              const pick=sel=>{const el=document.querySelector(sel);return el?getComputedStyle(el).color:null};
+              return {kpiText:pick('#collectionSummary .cv-summary-kpis b'),tileName:pick('#collectionList .cv-name'),tileBg:(()=>{const el=document.querySelector('#collectionList .cv-tile');return el?getComputedStyle(el).backgroundColor:null})()};
             });
-            if(inventory.card!=='rgb(234, 242, 248)'||inventory.titleSmall!=='rgb(196, 210, 222)'||inventory.metricSmall!=='rgb(196, 210, 222)'||inventory.variantSmall!=='rgb(196, 210, 222)')errors.push(viewport.name+': collection inventory contrast regression '+JSON.stringify(inventory));
+            if (colors.kpiText && colors.kpiText !== 'rgb(15, 28, 39)') errors.push(viewport.name + ': collection KPI contrast regression ' + JSON.stringify(colors));
+            if (colors.tileName && (colors.tileName !== 'rgb(15, 28, 39)' || colors.tileBg !== 'rgb(255, 255, 255)')) errors.push(viewport.name + ': collection tile contrast regression ' + JSON.stringify(colors));
+            if (viewport.name==='mobile-390') {
+              await page.locator('#collectionList .cv-tile').first().click();
+              const sheetOk = await page.locator('#cvGroupSheet:not([hidden]) .cv-copy').count();
+              if (!sheetOk) errors.push('global inventory: copy sheet did not open from a collection tile');
+              await page.locator('#cvGroupSheet [data-cv-close]').click().catch(()=>{});
+            }
           }
           if (view === 'radar') {
             const color = await page.locator('#radarList .empty').evaluate(el => getComputedStyle(el).color).catch(() => null);
@@ -207,7 +201,7 @@ fs.mkdirSync(outDir, { recursive: true });
           return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b);
         };
         const ratio = (a,b) => {const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-        const selectors = '.photo-placeholder b,.photo-placeholder span,.photo-coverage-item strong,.photo-coverage-item span,#collectionSummary>.stat strong,#collectionSummary>.stat small,.collection-health-card strong,.collection-health-card small,.collection-empty b,.collection-empty p,.cm-attribution';
+        const selectors = '.photo-placeholder b,.photo-placeholder span,.photo-coverage-item strong,.photo-coverage-item span,#collectionSummary .cv-summary-kpis b,#collectionSummary .cv-summary-kpis small,.cv-name,.cv-meta,.cv-variant,.cv-price b,.collection-empty b,.collection-empty p,.cm-attribution';
         const failures = [];
         document.querySelectorAll(selectors).forEach(el => {
           if (!el.getClientRects().length) return;
