@@ -224,10 +224,10 @@ fs.mkdirSync(outDir, { recursive: true });
         } else {
           await collection.selectOption(uccValue);
           await page.waitForTimeout(1200);
-          await page.evaluate(() => window.openCard(encodeURIComponent('Base|131|Luis Henrique')));
+          await page.evaluate(() => window.openCard(encodeURIComponent('Base|57|Max Dowman')));
           const variantValues = await page.locator('#ciVariant option').evaluateAll(options => options.map(o => o.value));
-          if (!variantValues.includes('Raywave')) errors.push('variant inventory: Raywave missing from Luis Henrique #131 (' + variantValues.length + ' variants)');
-          if (!variantValues.includes('Gold Refractor')) errors.push('variant inventory: Gold Refractor missing from Luis Henrique #131');
+          if (!variantValues.includes('Raywave')) errors.push('variant inventory: Raywave missing from Max Dowman #57 (' + variantValues.length + ' variants)');
+          if (!variantValues.includes('Gold Refractor')) errors.push('variant inventory: Gold Refractor missing from Max Dowman #57');
           if (variantValues.length < 70) errors.push('variant inventory: expected at least 70 variants, got ' + variantValues.length);
           if (variantValues.includes('Raywave') && variantValues.includes('Gold Refractor')) {
             await page.evaluate(() => {
