@@ -93,7 +93,7 @@ fs.mkdirSync(outDir, { recursive: true });
           if (state.scrollWidth > state.width + 1) errors.push(viewport.name + ': horizontal overflow in ' + view);
           if (view === 'collection') {
             if(viewport.name==='mobile-390'){
-              await page.waitForFunction(()=>document.querySelectorAll('#collectionList .collection-card').length>=2,{timeout:30000}).catch(()=>{});
+              await page.waitForFunction(()=>document.querySelectorAll('#collectionList .collection-card').length>=2,null,{timeout:30000}).catch(()=>{});
               const globalText=await page.locator('#collectionList').innerText();
               if(!globalText.includes('Audit Stadium Card')||!globalText.includes('Audit UCC Card'))errors.push('global inventory: did not aggregate cards from Stadium Club and UCC ('+globalText.slice(0,400)+')');
               const product=page.locator('#collectionProductFilter');
