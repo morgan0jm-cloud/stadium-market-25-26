@@ -230,7 +230,7 @@ fs.mkdirSync(outDir, { recursive: true });
           const variantValues = await page.locator('#ciVariant option').evaluateAll(options => options.map(o => o.value));
           if (!variantValues.includes('Ray Wave')) errors.push('variant inventory: Ray Wave missing from Stadium Club Chrome Max Dowman #5 (' + variantValues.length + ' variants)');
           if (!variantValues.includes('Gold Refractor /50')) errors.push('variant inventory: Gold Refractor missing from Stadium Club Chrome Max Dowman #5');
-          if (variantValues.length < 50) errors.push('variant inventory: expected at least 50 variants, got ' + variantValues.length);
+          if (variantValues.length !== 56) errors.push('variant inventory: expected exactly 56 verified variants, got ' + variantValues.length);
           if (variantValues.includes('Ray Wave') && variantValues.includes('Gold Refractor /50')) {
             await page.evaluate(() => {
               const select=document.getElementById('ciVariant');
