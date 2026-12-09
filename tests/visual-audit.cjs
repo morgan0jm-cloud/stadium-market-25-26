@@ -96,6 +96,7 @@ fs.mkdirSync(outDir, { recursive: true });
               await page.waitForFunction(()=>document.querySelectorAll('#collectionList .collection-card').length>=2,null,{timeout:30000}).catch(()=>{});
               const globalText=await page.locator('#collectionList').innerText();
               if(!globalText.includes('Audit Stadium Card')||!globalText.includes('Audit UCC Card'))errors.push('global inventory: did not aggregate cards from Stadium Club and UCC ('+globalText.slice(0,400)+')');
+              await page.locator('#collectionFilters').evaluate(el=>{el.open=true});
               const product=page.locator('#collectionProductFilter');
               const uccOption=await product.locator('option').evaluateAll(options=>{const o=options.find(x=>/UEFA Club Competitions/i.test(x.textContent||''));return o?o.value:null});
               if(!uccOption)errors.push('global inventory: UCC product filter option missing');
