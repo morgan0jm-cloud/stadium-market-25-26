@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const baseURL = process.env.CARDVAULT_URL || 'https://stadium-market-25-26-n8t1vmqx7-morgan-2641.vercel.app';
+const baseURL = process.env.CARDVAULT_URL || 'https://stadium-market-25-26-6h29eoj97-morgan-2641.vercel.app';
 const outDir = path.resolve('artifacts');
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -33,6 +33,15 @@ fs.mkdirSync(outDir, { recursive: true });
         missingImages: [...document.querySelectorAll('#cards img')].filter(img => !img.complete || img.naturalWidth === 0).length
       }));
       results.push({ viewport: viewport.name, view: 'cards', ...initial });
+      const coverageColors = await page.evaluate(() => ({
+        heading: getComputedStyle(document.querySelector('#photoCoverage .photo-coverage-head b')).color,
+        summary: getComputedStyle(document.querySelector('#photoCoverage .photo-coverage-head small')).color,
+        scanText: getComputedStyle(document.querySelector('#photoCoverage .photo-scan-controls small')).color,
+        tileNumber: getComputedStyle(document.querySelector('#photoCoverage .photo-coverage-item strong')).color
+      }));
+      if (coverageColors.heading !== 'rgb(27, 43, 64)' || coverageColors.summary !== 'rgb(93, 110, 130)' || coverageColors.scanText !== 'rgb(82, 101, 121)' || coverageColors.tileNumber !== 'rgb(255, 255, 255)') {
+        errors.push(viewport.name + ': photo coverage contrast regression ' + JSON.stringify(coverageColors));
+      }
       if (initial.scrollWidth > initial.width + 1) errors.push(viewport.name + ': horizontal overflow on cards');
       if (initial.cards === 0) errors.push(viewport.name + ': no catalog cards rendered');
       const bulkColors = await page.locator('#bulkCatalogToolbar').evaluate(el => ({
@@ -125,6 +134,11 @@ fs.mkdirSync(outDir, { recursive: true });
       // Audit secondary views available from the "Más" menu.
       for (const view of ['odds','favorites','data','grading']) {
         await page.locator('#moreNavButton').click();
+        const menuColors = await page.locator('#moreNavMenu').evaluate(el => ({
+          background: getComputedStyle(el).backgroundColor,
+          text: getComputedStyle(el.querySelector('button')).color
+        })).catch(() => null);
+        if(menuColors && (menuColors.background !== 'rgb(20, 34, 46)' || menuColors.text !== 'rgb(234, 242, 248)')) errors.push(viewport.name+': more menu contrast regression '+JSON.stringify(menuColors));
         const menuColor = await page.locator('#moreNavMenu button').first().evaluate(el => getComputedStyle(el).color).catch(() => null);
         if(menuColor && menuColor!=='rgb(234, 242, 248)')errors.push(viewport.name+': more menu text contrast regression ('+menuColor+')');
         const menuItem = page.locator('#moreNavMenu [data-view="' + view + '"]');
