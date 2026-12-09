@@ -19,8 +19,10 @@ fs.mkdirSync(outDir, { recursive: true });
     ]) {
       const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: 1 });
       const page = await context.newPage();
+      page.setDefaultTimeout(10000);
       page.on('pageerror', error => errors.push(viewport.name + ': ' + error.message));
-      await page.goto(baseURL, { waitUntil: 'networkidle', timeout: 60000 });
+      await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForTimeout(1500);
       await page.screenshot({ path: path.join(outDir, viewport.name + '-cards.png'), fullPage: true });
       const initial = await page.evaluate(() => ({
         title: document.title,
