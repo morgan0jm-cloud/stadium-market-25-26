@@ -78,6 +78,17 @@ fs.mkdirSync(outDir, { recursive: true });
             const color = await page.locator('#radarList .empty').evaluate(el => getComputedStyle(el).color).catch(() => null);
             if (color && color !== 'rgb(234, 242, 248)') errors.push(viewport.name + ': radar empty-state text is not light enough (' + color + ')');
           }
+          if (view === 'odds') {
+            const colors = await page.evaluate(() => ({
+              header: document.querySelector('#oddsView .odds-matrix thead th') ? getComputedStyle(document.querySelector('#oddsView .odds-matrix thead th')).color : null,
+              firstCell: document.querySelector('#oddsView .odds-matrix tbody td:first-child') ? getComputedStyle(document.querySelector('#oddsView .odds-matrix tbody td:first-child')).color : null
+            }));
+            if (colors.header !== 'rgb(234, 242, 248)' || colors.firstCell !== 'rgb(234, 242, 248)') errors.push(viewport.name + ': odds matrix contrast regression ' + JSON.stringify(colors));
+          }
+          if (view === 'favorites') {
+            const color = await page.locator('#favView .empty').evaluate(el => getComputedStyle(el).color).catch(() => null);
+            if (color && color !== 'rgb(234, 242, 248)') errors.push(viewport.name + ': favorites empty-state text is not light enough (' + color + ')');
+          }
           const expected = ({collection:'collectionView',pricefinder:'priceFinderView',market:'marketView',radar:'radarView'})[view];
           if (state.visibleViews.length !== 1 || state.visibleViews[0] !== expected) {
             errors.push(viewport.name + ': view isolation failed in ' + view + ' (visible: ' + state.visibleViews.join(',') + ')');
