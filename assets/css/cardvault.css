@@ -456,3 +456,91 @@ body{background:radial-gradient(ellipse at 12% -8%,rgba(36,105,117,.25),transpar
 @media(max-width:420px){.bottom-nav{gap:1px;padding:4px}.nav-item{font-size:9px}.nav-icon{font-size:17px}.price-finder-fields{grid-template-columns:1fr}.price-finder-price-grid strong{font-size:13px}}
 
 .price-finder-sales-list{margin:8px 0;border-top:1px solid var(--line)}.price-finder-sales-list>div{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:11px}.price-finder-sales-list span{color:var(--muted);overflow-wrap:anywhere}.price-finder-sales-list b{white-space:nowrap}
+
+
+/* CardVault visual refresh: warm light surfaces, clearer market hierarchy */
+:root{
+ --bg:#f3f5f8;--panel:#ffffff;--panel2:#eef2f7;--line:#dce3ec;
+ --text:#182433;--muted:#66758a;--green:#176b57;--gold:#a86b12;--blue:#245fc2;
+}
+html,body{background:var(--bg)!important;color:var(--text)!important}
+body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!important}
+.hero{background:linear-gradient(115deg,#ffffff,#f0f4fa)!important;border-color:#dbe3ed!important;box-shadow:0 8px 26px rgba(28,48,75,.06)}
+.brand{display:flex;align-items:center;gap:10px;letter-spacing:-1.3px;color:#17283f}
+.brand::before{content:"";display:inline-block;width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:#1f4f91 url('/icon.svg') center/cover no-repeat;box-shadow:0 3px 8px rgba(23,48,80,.18)}
+.brand span{color:#2466b2}
+.sub{color:#68788d}
+.pill{color:#285d50;border-color:#c8ded5;background:#f4faf7}
+.collection-picker,.stat,.box{background:#fff!important;border-color:var(--line)!important;box-shadow:0 3px 12px rgba(27,45,68,.035)}
+.input,select,textarea{background:#fff!important;color:var(--text)!important;border-color:#cfd8e3!important}
+.input::placeholder,textarea::placeholder{color:#8a97a8}
+.btn{background:#f0f4f8!important;color:#23364d!important;border-color:#d5dee8!important}
+.btn:hover{background:#e5edf6!important;border-color:#b9c9dc!important}
+.btn.primary,.btn-add-collection,.btn-add-radar{background:#245fa8!important;color:#fff!important;border-color:#245fa8!important}
+.bottom-nav{background:rgba(255,255,255,.96)!important;border-color:#d7e0eb!important;box-shadow:0 8px 28px rgba(28,45,68,.16)!important}
+.nav-item{color:#66758a}
+.nav-item.active{color:#1e5d9f;background:#e8f1fb}
+.more-menu{background:#fff;border-color:#d7e0eb;box-shadow:0 10px 30px rgba(28,45,68,.18)}
+.more-menu button{color:#23364d}
+.more-menu button:hover{background:#eef3f8}
+.card,.collection-card{background:#fff!important;border-color:#dce3ec!important;box-shadow:0 3px 12px rgba(27,45,68,.04)}
+.cardphoto,.collection-thumb,.modalphoto{background:#f1f4f7!important;border-color:#dce3ec!important}
+.photo-placeholder,.collection-thumb-empty{background:#f4f6f9!important;border-color:#d4dde7!important;color:#758399!important}
+.tag{color:#8b5a0b;border-color:#ead9b8;background:#fff9ed}
+.code{color:#245fa8}
+.team,.source,.stat small{color:#69788c!important}
+.owned-chip{background:#eaf6f0!important;color:#176b57!important;border-color:#c6e4d5!important}
+.owned-chip small{color:#487a66!important}
+.progress-track{background:#e7edf3}
+.progress-fill{background:#2b8a69}
+.market-view-heading-box{padding:22px!important;margin-bottom:16px!important}
+#marketView{display:block}
+#marketView> .box{margin-top:18px}
+#marketView h3{font-size:21px;line-height:1.25;letter-spacing:-.3px;margin:0 0 9px}
+#marketView p{line-height:1.55;margin:8px 0 12px}
+#marketDataStatus{display:block;padding:12px 14px;border:1px solid #dce7f1;border-radius:12px;background:#f4f8fc;color:#52647a!important;line-height:1.5}
+.market-reference-box{margin-top:16px;padding:14px!important;background:#f8fafc!important}
+.market-entry-details{border:1px solid #dce3ec;border-radius:13px;background:#fff;padding:14px}
+.market-entry-details summary{cursor:pointer;display:flex;flex-direction:column;gap:5px;font-weight:750;line-height:1.35}
+.market-entry-details summary small{font-weight:500;color:#69788c}
+.market-entry-form{padding-top:14px}
+.market-entry-form .pricefields{gap:12px}
+.market-entry-form label,.pricefields label{display:flex;flex-direction:column;gap:6px;line-height:1.4;color:#34465c;font-size:13px;font-weight:650}
+.market-toolbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:18px 0 10px!important}
+.market-toolbar input{grid-column:1/-1}
+#marketFilterCount{display:block;margin:8px 2px 12px;line-height:1.4}
+#marketHighlights{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
+.market-observation-card{min-width:0;background:#fff;border:1px solid #dce3ec;border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:flex-start;gap:9px;box-shadow:0 3px 12px rgba(27,45,68,.045)}
+.market-observation-top{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.market-evidence{display:inline-flex;max-width:100%;white-space:normal;line-height:1.35;border-radius:8px;padding:5px 8px;font-size:10px}
+.market-evidence.direct{background:#e8f5ee;color:#176b57;border-color:#c7e5d4}
+.market-evidence.summary{background:#fff5e5;color:#8a5a12;border-color:#f0dfbd}
+.market-player{font-size:18px;line-height:1.25;letter-spacing:-.2px;color:#1b2b40}
+.market-variant{font-size:13px;line-height:1.4;color:#53657a}
+.market-observation-price{font-size:27px;line-height:1.1;letter-spacing:-.7px;color:#1c5f9e;margin:2px 0}
+.market-observation-meta{font-size:12px;line-height:1.5;color:#65758a}
+.market-observation-card .source{font-size:12px;line-height:1.5;margin:0}
+.market-observation-card .btn{width:100%;margin-top:3px}
+.market-observation-card>small{font-size:11px;line-height:1.45}
+.stadium-market-links{margin-top:16px!important;padding:18px!important}
+#salesDashboard{display:flex;flex-direction:column;gap:10px}
+#salesDashboard .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#salesDashboard .stat{padding:14px}
+#salesDashboard .stat strong{font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+#salesDashboard .oddsrow{background:#fff;border:1px solid #dce3ec;border-radius:12px;padding:13px;line-height:1.5}
+#salesDashboard .oddsrow:not(.head){grid-template-columns:minmax(0,1.5fr) minmax(75px,.8fr) minmax(65px,.6fr) minmax(35px,.3fr);align-items:center}
+#salesDashboard .oddsrow small{line-height:1.45;color:#6b7b8f}
+#marketView .empty{background:#fff;border:1px dashed #cbd6e2;border-radius:14px;padding:24px;color:#69788c}
+.modal{background:rgba(20,32,48,.58)!important}
+.modalbox{background:#fff!important;border-color:#dce3ec!important;color:#182433!important;box-shadow:0 20px 60px rgba(12,26,44,.22)}
+.cv-details,.cv-more{border-color:#dce3ec!important}
+@media(max-width:800px){
+ #marketHighlights{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ .market-observation-card{padding:15px}
+ .market-toolbar{grid-template-columns:minmax(0,1fr)!important}
+ .market-toolbar input{grid-column:auto}
+ .market-entry-form .pricefields{grid-template-columns:minmax(0,1fr)!important}
+ #salesDashboard .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #salesDashboard .oddsrow:not(.head){grid-template-columns:minmax(0,1fr) auto!important;gap:8px}
+ #salesDashboard .oddsrow:not(.head)>span:nth-child(3),#salesDashboard .oddsrow:not(.head)>span:nth-child(4){grid-column:auto}
+}
