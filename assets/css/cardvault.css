@@ -801,3 +801,10 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 
 /* Radar empty state uses a dark translucent panel: keep its instruction text light */
 #radarList .empty{color:#eaf2f8!important}
+
+
+/* Odds matrix and empty favorites states: dark surfaces require light foregrounds */
+#oddsView .odds-matrix thead th{color:#eaf2f8!important}
+#oddsView .odds-matrix tbody td:first-child{color:#eaf2f8!important}
+#oddsView .odds-empty{color:#eaf2f8!important}
+#favView .empty{color:#eaf2f8!important}
