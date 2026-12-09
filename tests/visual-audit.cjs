@@ -1,3 +1,4 @@
+// Browser-based visual regression smoke test for CardVault.
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
