@@ -737,3 +737,7 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
  color:#172b3b!important;
 }
 #collectionSummary>.stat strong{color:#f2f7fb!important}
+
+
+/* KPI contrast: all statistic tiles now use dark numerals on light surfaces */
+.stat strong{color:#172b3b!important}
