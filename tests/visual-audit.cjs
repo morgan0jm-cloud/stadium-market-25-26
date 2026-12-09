@@ -24,6 +24,7 @@ fs.mkdirSync(outDir, { recursive: true });
       await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.waitForTimeout(1500);
       await page.screenshot({ path: path.join(outDir, viewport.name + '-cards.png'), fullPage: true });
+      await page.screenshot({ path: path.join(outDir, viewport.name + '-cards-viewport.png') });
       const initial = await page.evaluate(() => ({
         title: document.title,
         width: document.documentElement.clientWidth,
@@ -45,6 +46,7 @@ fs.mkdirSync(outDir, { recursive: true });
             scrollWidth: document.documentElement.scrollWidth
           }));
           await page.screenshot({ path: path.join(outDir, viewport.name + '-' + view + '.png'), fullPage: true });
+          await page.screenshot({ path: path.join(outDir, viewport.name + '-' + view + '-viewport.png') });
           results.push({ viewport: viewport.name, view, ...state });
           if (state.scrollWidth > state.width + 1) errors.push(viewport.name + ': horizontal overflow in ' + view);
         } else errors.push(viewport.name + ': navigation control missing for ' + view);
@@ -54,7 +56,13 @@ fs.mkdirSync(outDir, { recursive: true });
       if (await firstCardButton.count()) {
         await firstCardButton.click();
         await page.waitForTimeout(250);
-        await page.screenshot({ path: path.join(outDir, viewport.name + '-card-detail.png'), fullPage: true });
+        const modal = page.locator('#modal.show');
+        if (await modal.count()) {
+          await page.screenshot({ path: path.join(outDir, viewport.name + '-card-detail.png'), fullPage: true });
+          await page.screenshot({ path: path.join(outDir, viewport.name + '-card-detail-viewport.png') });
+        } else {
+          errors.push(viewport.name + ': card detail did not open after clicking Ficha / valorar');
+        }
       }
       await context.close();
     }
