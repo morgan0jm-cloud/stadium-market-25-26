@@ -848,3 +848,13 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 .more-menu{background:#14222e!important;border-color:#405667!important;box-shadow:0 10px 30px #000b!important}
 .more-menu button{color:#eaf2f8!important;background:transparent!important}
 .more-menu button:hover{background:#203746!important;color:#ffffff!important}
+
+/* Photo coverage panel has a light outer surface; reserve light text for its dark metric tiles */
+#photoCoverage.photo-coverage{background:#ffffff!important;color:#1b2b40!important;border-color:#dce3ec!important}
+#photoCoverage .photo-coverage-head,
+#photoCoverage .photo-coverage-head b{color:#1b2b40!important}
+#photoCoverage .photo-coverage-head small{color:#5d6e82!important}
+#photoCoverage .photo-scan-controls{color:#34465c!important}
+#photoCoverage .photo-scan-controls small{color:#526579!important}
+#photoCoverage .photo-scan-status{color:#1b2b40!important}
+#photoCoverage .photo-scan-controls a{color:#245fa8!important}
