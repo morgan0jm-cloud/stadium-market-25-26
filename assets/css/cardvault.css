@@ -781,3 +781,19 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 #cards .row,#favCards .row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important}
 #cards .row>.btn:first-child,#favCards .row>.btn:first-child{grid-column:1/-1!important}
 #cards .row>.btn:nth-child(2),#cards .row>.btn:nth-child(3),#favCards .row>.btn:nth-child(2),#favCards .row>.btn:nth-child(3){grid-column:auto!important}
+
+
+/* Collection contrast audit: light KPI tiles and dark empty/health panels */
+#collectionSummary>.stat{background:#ffffff!important;border-color:#dce3ec!important}
+#collectionSummary>.stat strong{color:#172b3b!important}
+#collectionSummary>.stat small{color:#526579!important}
+#collectionSummary .collection-health-card{background:#142431!important;border-color:#344b5b!important;color:#eaf2f8!important}
+#collectionSummary .collection-health-card strong{color:#ffffff!important}
+#collectionSummary .collection-health-card small{color:#c4d2de!important}
+#collectionView .collection-empty{background:radial-gradient(ellipse at top,#172936,#101820)!important;color:#c4d2de!important;border-color:#405464!important}
+#collectionView .collection-empty b{color:#ffffff!important}
+#collectionView .collection-empty p{color:#c4d2de!important}
+#cards .cm-attribution,#favCards .cm-attribution{color:#526579!important}
+#cards .card-market-signal small,#favCards .card-market-signal small{color:#c4d2de!important}
+#cards .radar-target,#favCards .radar-target{color:#80520a!important}
+#cards .radar-target b,#favCards .radar-target b{color:#704500!important}
