@@ -886,3 +886,20 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
  #collectionView .collection-variant-actions .btn{font-size:9px;min-height:30px;padding:5px 3px}
 }
 @media(max-width:360px){#collectionView .collection-grid{grid-template-columns:minmax(0,1fr)!important}}
+
+/* Siesta-inspired mobile card catalog: two cards per row and compact card details */
+@media(max-width:800px){
+ #cards,#favCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #cards>.card,#favCards>.card{grid-column:auto!important;padding:8px!important;gap:5px!important;border-radius:12px!important;min-height:0!important}
+ #cards .cardphoto,#favCards .cardphoto,#cards .photo-placeholder,#favCards .photo-placeholder{aspect-ratio:63/88!important;margin:4px 0!important;border-radius:8px!important}
+ #cards .name,#favCards .name{font-size:14px!important;line-height:1.15!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;min-height:32px}
+ #cards .team,#favCards .team{font-size:10px!important;line-height:1.2!important;display:-webkit-box!important;-webkit-line-clamp:1!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+ #cards .code,#favCards .code{font-size:9px!important}
+ #cards .bulk-select-label,#favCards .bulk-select-label{font-size:9px!important;gap:3px!important}
+ #cards .owned-chip,#favCards .owned-chip{font-size:9px!important;padding:5px!important;line-height:1.2!important}
+ #cards .owned-chip small,#favCards .owned-chip small{font-size:8px!important}
+ #cards .row,#favCards .row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+ #cards .row .btn:first-child,#favCards .row .btn:first-child{grid-column:1/-1!important}
+ #cards .row .btn,#favCards .row .btn{font-size:10px!important;padding:6px 4px!important;min-height:32px!important}
+}
+@media(max-width:360px){#cards,#favCards{grid-template-columns:minmax(0,1fr)!important}#cards>.card,#favCards>.card{grid-column:1!important}}
