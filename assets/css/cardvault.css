@@ -808,3 +808,16 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 #oddsView .odds-matrix tbody td:first-child{color:#eaf2f8!important}
 #oddsView .odds-empty{color:#eaf2f8!important}
 #favView .empty{color:#eaf2f8!important}
+
+
+/* Collection inventory cards use dark surfaces; do not inherit light-theme text */
+#collectionView .collection-card{color:#eaf2f8!important}
+#collectionView .collection-card-metrics,#collectionView .collection-variant{color:#eaf2f8!important}
+#collectionView .collection-card-title>small,
+#collectionView .collection-card-metrics small,
+#collectionView .collection-variant-main>small,
+#collectionView .collection-variant-numbers>small,
+#collectionView .collection-variant-result{color:#c4d2de!important}
+#collectionView .portfolio-bar-row small{color:#c4d2de!important}
+#modal .cv-sale-history .oddsrow{color:#eaf2f8!important}
+#modal .cv-sale-history .oddsrow small{color:#c4d2de!important}
