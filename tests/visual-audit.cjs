@@ -120,10 +120,10 @@ fs.mkdirSync(outDir, { recursive: true });
             }
             const colors = await page.evaluate(() => {
               const pick=sel=>{const el=document.querySelector(sel);return el?getComputedStyle(el).color:null};
-              return {kpiText:pick('#collectionSummary .cv-summary-kpis b'),tileName:pick('#collectionList .cv-name'),tileBg:(()=>{const el=document.querySelector('#collectionList .cv-tile');return el?getComputedStyle(el).backgroundColor:null})()};
+              return {kpiText:pick('#collectionSummary .cv-strip b'),tileName:pick('#collectionList .cv-name'),tileBg:(()=>{const el=document.querySelector('#collectionList .cv-tile');return el?getComputedStyle(el).backgroundColor:null})()};
             });
-            if (colors.kpiText && colors.kpiText !== 'rgb(15, 28, 39)') errors.push(viewport.name + ': collection KPI contrast regression ' + JSON.stringify(colors));
-            if (colors.tileName && (colors.tileName !== 'rgb(15, 28, 39)' || colors.tileBg !== 'rgb(255, 255, 255)')) errors.push(viewport.name + ': collection tile contrast regression ' + JSON.stringify(colors));
+            if (colors.kpiText && colors.kpiText !== 'rgb(29, 35, 39)') errors.push(viewport.name + ': collection KPI contrast regression ' + JSON.stringify(colors));
+            if (colors.tileName && (colors.tileName !== 'rgb(29, 35, 39)' || colors.tileBg !== 'rgb(251, 250, 247)')) errors.push(viewport.name + ': collection tile contrast regression ' + JSON.stringify(colors));
             if (viewport.name==='mobile-390') {
               await page.locator('#collectionList .cv-tile').first().click();
               const sheetOk = await page.locator('#cvGroupSheet:not([hidden]) .cv-copy').count();
@@ -201,7 +201,7 @@ fs.mkdirSync(outDir, { recursive: true });
           return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b);
         };
         const ratio = (a,b) => {const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-        const selectors = '.photo-placeholder b,.photo-placeholder span,.photo-coverage-item strong,.photo-coverage-item span,#collectionSummary .cv-summary-kpis b,#collectionSummary .cv-summary-kpis small,.cv-name,.cv-meta,.cv-variant,.cv-price b,.collection-empty b,.collection-empty p,.cm-attribution';
+        const selectors = '.photo-placeholder b,.photo-placeholder span,.photo-coverage-item strong,.photo-coverage-item span,#collectionSummary .cv-strip b,#collectionSummary .cv-strip small,.cv-more,.cv-result-count,.collection-filter-chip,.cv-name,.cv-meta,.cv-variant,.cv-price b,.collection-empty b,.collection-empty p,.cm-attribution';
         const failures = [];
         document.querySelectorAll(selectors).forEach(el => {
           if (!el.getClientRects().length) return;

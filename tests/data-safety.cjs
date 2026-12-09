@@ -133,6 +133,31 @@ const ids = page => page.evaluate(() => globalInventoryRecords().map(r => r.coll
       await ctx.close();
     }
 
+    // Estilo Siesta: aviso de copia pendiente, «Filtros (n)» y filtros recordados al volver
+    {
+      const ctx = await newContext(browser);
+      const { page, errors } = await openSeeded(ctx, seedStore(base, L));
+      await page.evaluate(() => setActiveView('collection'));
+      await page.waitForTimeout(300);
+      check('Aviso de copia pendiente visible con cambios sin copia', await page.locator('#cvBackupNag:not([hidden]) [data-cv-backup]').count() === 1);
+      await Promise.all([page.waitForEvent('download'), page.locator('#cvBackupNag [data-cv-backup]').click()]);
+      await page.waitForTimeout(200);
+      check('El aviso desaparece tras guardar la copia', await page.locator('#cvBackupNag[hidden]').count() === 1);
+      await page.evaluate(() => { collectionItems.push({ id: 't-nag', cardKey: 'Base|4|Test Cuatro', variant: 'Base', qty: 1, saleStatus: 'En colección' }); persist(); renderCollection(); });
+      check('El aviso vuelve tras un cambio nuevo', await page.locator('#cvBackupNag:not([hidden])').count() === 1);
+      await page.locator('#cvFiltersToggle').click();
+      check('«Filtros» despliega el panel', await page.evaluate(() => document.getElementById('collectionFilters').open));
+      await page.selectOption('#collectionCondition', 'Raw / sin graduar');
+      await page.selectOption('#collectionSort', 'name');
+      check('El botón muestra el número de filtros activos', (await page.locator('#cvFiltersToggle').innerText()).includes('(1)'));
+      await page.reload(); await page.waitForTimeout(900);
+      await page.evaluate(() => setActiveView('collection'));
+      const kept = await page.evaluate(() => [document.getElementById('collectionCondition').value, document.getElementById('collectionSort').value]);
+      check('Filtros y orden se recuerdan al volver', kept[0] === 'Raw / sin graduar' && kept[1] === 'name', kept.join(','));
+      check('Sin errores JavaScript (estilo Siesta)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
     // 11. Exportar e importar backup (ida y vuelta) + punto de recuperación previo a importar
     {
       const ctx = await newContext(browser);
