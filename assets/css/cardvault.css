@@ -730,3 +730,10 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
  #cards>.card,#favCards>.card{padding:7px!important}
  #modal .cv-details .pricefields{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Contrast fix: numeric KPIs on light statistic cards */
+.stats:not(#collectionSummary)>.stat strong{
+ color:#172b3b!important;
+}
+#collectionSummary>.stat strong{color:#f2f7fb!important}
