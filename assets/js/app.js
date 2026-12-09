@@ -3,8 +3,17 @@ let cards=window.CARDVAULT_DATA.cards;
 let odds=window.CARDVAULT_DATA.odds;let oddsConfigurations=['Hobby','Members Only','Value Box'];let prices=JSON.parse(localStorage.getItem('sc_prices')||'{}'),favs=JSON.parse(localStorage.getItem('sc_favs')||'[]'),sales=JSON.parse(localStorage.getItem('sc_sales')||'{}'),watch=JSON.parse(localStorage.getItem('sc_watch')||'{}');let collectionItems=JSON.parse(localStorage.getItem('sc_collection_items')||'[]');function migrateLegacyCollection(){Object.entries(prices).forEach(([cardKey,p])=>{if(Number(p.qty)>0&&!collectionItems.some(x=>x.cardKey===cardKey&&x.legacy)){const qty=Math.max(1,parseInt(p.qty,10)||1);collectionItems.push({id:'legacy-'+encodeURIComponent(cardKey),cardKey,variant:p.variant||'Variante anterior (sin especificar)',qty,condition:p.condition||'Raw / sin graduar',unitCost:(Number(p.paid)||0)/qty,date:'',notes:'Migrado automáticamente desde la colección anterior',legacy:true})}});localStorage.setItem('sc_collection_items',JSON.stringify(collectionItems))}migrateLegacyCollection();
 const marketRefs=[];let activeView='cards',page=0,pageSize=36,currentCard=null;const bulkSelected=new Set();
 const LEGACY_COLLECTION_ID='9a79ed29-a28a-4ce4-9c22-684574d47ff8';const UCC_COLLECTION_ID='3e938d51-3535-47b1-ba31-fdec1c653b36';let activeCollectionId=LEGACY_COLLECTION_ID,collectionCatalog=[{id:LEGACY_COLLECTION_ID,name:'UEFA Stadium Club Chrome',season:'2025/26',brand:'Topps',product_line:'Stadium Club Chrome',cards:535,odds:290}];let allCollectionCards=[];let collectionStateStore=JSON.parse(localStorage.getItem('sc_multi_collection_state_v1')||'{}');
-if(!collectionStateStore[LEGACY_COLLECTION_ID])collectionStateStore[LEGACY_COLLECTION_ID]={prices,favs,sales,watch,collectionItems};
-const storedActiveCollectionId=localStorage.getItem('sc_active_collection_id');
+const storedActiveCollectionId=localStorage.getItem('sc_active_collection_id')||LEGACY_COLLECTION_ID;
+const bootstrapState=collectionStateStore[storedActiveCollectionId]||{};
+collectionStateStore[storedActiveCollectionId]={
+ ...bootstrapState,
+ prices:Object.keys(bootstrapState.prices||{}).length?bootstrapState.prices:prices,
+ favs:Array.isArray(bootstrapState.favs)&&bootstrapState.favs.length?bootstrapState.favs:favs,
+ sales:Object.keys(bootstrapState.sales||{}).length?bootstrapState.sales:sales,
+ watch:Object.keys(bootstrapState.watch||{}).length?bootstrapState.watch:watch,
+ collectionItems:Array.isArray(bootstrapState.collectionItems)&&bootstrapState.collectionItems.length?bootstrapState.collectionItems:collectionItems
+};
+if(!collectionStateStore[LEGACY_COLLECTION_ID])collectionStateStore[LEGACY_COLLECTION_ID]={prices:{},favs:[],sales:{},watch:{},collectionItems:[]};
 let initialCollectionStateResolved=false;
 if(storedActiveCollectionId&&collectionStateStore[storedActiveCollectionId]){activeCollectionId=storedActiveCollectionId;initialCollectionStateResolved=true;}
 else{
