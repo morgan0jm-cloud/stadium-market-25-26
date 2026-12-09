@@ -1,5 +1,5 @@
-const CACHE='cardvault-shell-v115';
-const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./assets/css/cardvault.css?v=111','./assets/js/catalog-data.js','./assets/js/app.js','./assets/js/install.js','./assets/js/cloud-sync.js'];
+const CACHE='cardvault-shell-v116';
+const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./assets/css/cardvault.css?v=112','./assets/js/catalog-data.js','./assets/js/app.js','./assets/js/install.js','./assets/js/cloud-sync.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k.startsWith('stadium-market-shell-')||k.startsWith('cardvault-shell-'))&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
