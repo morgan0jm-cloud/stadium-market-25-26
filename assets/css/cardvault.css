@@ -843,3 +843,8 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 .graded-company-group .graded-comp-actions a{color:#8dcaff!important}
 #modal .cv-sale-help{color:#dce7ee!important}
 #modalPhoto .marketlinks a{color:#8dcaff!important}
+
+/* Consistent contrast for the secondary navigation popover */
+.more-menu{background:#14222e!important;border-color:#405667!important;box-shadow:0 10px 30px #000b!important}
+.more-menu button{color:#eaf2f8!important;background:transparent!important}
+.more-menu button:hover{background:#203746!important;color:#ffffff!important}
