@@ -80,6 +80,15 @@ fs.mkdirSync(outDir, { recursive: true });
             if (colors.kpiText !== 'rgb(23, 43, 59)' || colors.kpiBg !== 'rgb(255, 255, 255)') errors.push(viewport.name + ': collection KPI contrast regression ' + JSON.stringify(colors));
             if (colors.healthText && colors.healthText !== 'rgb(255, 255, 255)') errors.push(viewport.name + ': collection health text contrast regression ' + JSON.stringify(colors));
             if (colors.emptyText && colors.emptyText !== 'rgb(255, 255, 255)') errors.push(viewport.name + ': collection empty-state contrast regression ' + JSON.stringify(colors));
+            const inventory = await page.evaluate(() => {
+              const root=document.querySelector('#collectionView');
+              const card=document.createElement('article');card.className='collection-card';
+              card.innerHTML='<div class="collection-card-title"><b>Player</b><small>Season</small></div><div class="collection-card-metrics"><div><small>Copies</small><b>1</b></div></div><div class="collection-variant"><div class="collection-variant-main"><b>Gold /50</b><small>Parallel detail</small></div></div>';
+              root.appendChild(card);
+              const values={card:getComputedStyle(card).color,titleSmall:getComputedStyle(card.querySelector('.collection-card-title small')).color,metricSmall:getComputedStyle(card.querySelector('.collection-card-metrics small')).color,variantSmall:getComputedStyle(card.querySelector('.collection-variant-main small')).color};
+              card.remove();return values;
+            });
+            if(inventory.card!=='rgb(234, 242, 248)'||inventory.titleSmall!=='rgb(196, 210, 222)'||inventory.metricSmall!=='rgb(196, 210, 222)'||inventory.variantSmall!=='rgb(196, 210, 222)')errors.push(viewport.name+': collection inventory contrast regression '+JSON.stringify(inventory));
           }
           if (view === 'radar') {
             const color = await page.locator('#radarList .empty').evaluate(el => getComputedStyle(el).color).catch(() => null);
