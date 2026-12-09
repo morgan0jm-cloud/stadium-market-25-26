@@ -16,6 +16,7 @@ const variantBatchRows=await Promise.all(variantBatches.map(async batch=>{
  while(true){
   const headersPage={...headers,'Range-Unit':'items','Range':offset+'-'+(offset+pageSize-1)};
   const response=await fetch(SUPABASE_URL+'/rest/v1/card_variants?card_id=in.('+batch.join(',')+')&select=id,card_id,variant_name,parallel_group,serial_number,print_run,is_numbered,is_auto,is_relic,source,source_odds_name&order=card_id.asc,variant_name.asc,id.asc&limit='+pageSize,{headers:headersPage});
+  if(response.status===416&&offset>0)break;
   if(!response.ok)throw new Error('card_variants HTTP '+response.status+' (rango '+offset+')');
   const page=await response.json();rows.push(...page);
   if(page.length<pageSize)break;
