@@ -72,7 +72,7 @@ fs.mkdirSync(outDir, { recursive: true });
       await page.locator('.bottom-nav [data-view="cards"]').first().click();
       const contrast = await page.evaluate(() => {
         const parse = value => {
-          const m = value.match(/rgba?\\(([^)]+)\\)/); if (!m) return null;
+          const m = value.match(/rgba?\(([^)]+)\)/); if (!m) return null;
           const p = m[1].split(',').map(x => parseFloat(x.trim()));
           return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1};
         };
