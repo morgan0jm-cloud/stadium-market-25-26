@@ -903,3 +903,12 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
  #cards .row .btn,#favCards .row .btn{font-size:10px!important;padding:6px 4px!important;min-height:32px!important}
 }
 @media(max-width:360px){#cards,#favCards{grid-template-columns:minmax(0,1fr)!important}#cards>.card,#favCards>.card{grid-column:1!important}}
+
+/* Foldable inventory filters, with search and sorting always visible */
+.collection-filter-details{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:11px;background:#101b25;padding:0 10px}
+.collection-filter-details>summary{cursor:pointer;list-style:none;padding:10px 2px;font-size:12px;font-weight:750;color:var(--text);display:flex;align-items:center;justify-content:space-between}
+.collection-filter-details>summary::-webkit-details-marker{display:none}
+.collection-filter-details>summary:after{content:'＋';color:var(--green);font-size:17px}
+.collection-filter-details[open]>summary:after{content:'−'}
+.collection-filter-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 0 10px}
+@media(max-width:520px){.collection-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.collection-toolbar input{grid-column:1/-1}.collection-filter-controls{grid-template-columns:minmax(0,1fr)}}
