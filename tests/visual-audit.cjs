@@ -19,6 +19,18 @@ fs.mkdirSync(outDir, { recursive: true });
     ]) {
       const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: 1 });
       const page = await context.newPage();
+      if (viewport.name === 'mobile-390') {
+        await context.addInitScript(() => {
+          const legacy='9a79ed29-a28a-4ce4-9c22-684574d47ff8';
+          const ucc='3e938d51-3535-47b1-ba31-fdec1c653b36';
+          const makeItem=(id,cardKey,name)=>({id,cardKey,variant:'Base',qty:1,condition:'Raw / sin graduar',unitCost:1,marketValue:2,saleStatus:'En colección',notes:name});
+          const state={};
+          state[legacy]={prices:{},favs:[],sales:{},watch:{},collectionItems:[makeItem('audit-stadium','Base|AUDIT-1|Audit Stadium Card','Stadium')]};
+          state[ucc]={prices:{},favs:[],sales:{},watch:{},collectionItems:[makeItem('audit-ucc','Base|AUDIT-2|Audit UCC Card','UCC')]};
+          localStorage.setItem('sc_active_collection_id',legacy);
+          localStorage.setItem('sc_multi_collection_state_v1',JSON.stringify(state));
+        });
+      }
       page.setDefaultTimeout(10000);
       page.on('pageerror', error => errors.push(viewport.name + ': ' + error.message));
       await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -80,6 +92,26 @@ fs.mkdirSync(outDir, { recursive: true });
           results.push({ viewport: viewport.name, view, ...state });
           if (state.scrollWidth > state.width + 1) errors.push(viewport.name + ': horizontal overflow in ' + view);
           if (view === 'collection') {
+            if(viewport.name==='mobile-390'){
+              await page.waitForFunction(()=>document.querySelectorAll('#collectionList .collection-card').length>=2,{timeout:30000}).catch(()=>{});
+              const globalText=await page.locator('#collectionList').innerText();
+              if(!globalText.includes('Audit Stadium Card')||!globalText.includes('Audit UCC Card'))errors.push('global inventory: did not aggregate cards from Stadium Club and UCC ('+globalText.slice(0,400)+')');
+              const product=page.locator('#collectionProductFilter');
+              const uccOption=await product.locator('option').evaluateAll(options=>{const o=options.find(x=>/UEFA Club Competitions/i.test(x.textContent||''));return o?o.value:null});
+              if(!uccOption)errors.push('global inventory: UCC product filter option missing');
+              else{
+                await product.selectOption(uccOption);
+                const filteredText=await page.locator('#collectionList').innerText();
+                if(!filteredText.includes('Audit UCC Card')||filteredText.includes('Audit Stadium Card'))errors.push('global inventory: product filter did not isolate UCC cards ('+filteredText.slice(0,300)+')');
+                const chip=page.locator('#collectionActiveChips [data-clear-collection-filter="product"]');
+                if(!(await chip.count()))errors.push('global inventory: active product filter chip missing');
+                else await chip.click();
+                const clearedText=await page.locator('#collectionList').innerText();
+                if(!clearedText.includes('Audit Stadium Card')||!clearedText.includes('Audit UCC Card'))errors.push('global inventory: clearing product chip did not restore all cards');
+              }
+              const cols=await page.locator('#collectionList .collection-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns);
+              if(cols.split(' ').length!==2)errors.push('global inventory: mobile collection grid is not two columns ('+cols+')');
+            }
             const colors = await page.evaluate(() => ({
               kpiText: getComputedStyle(document.querySelector('#collectionSummary>.stat strong')).color,
               kpiBg: getComputedStyle(document.querySelector('#collectionSummary>.stat')).backgroundColor,
