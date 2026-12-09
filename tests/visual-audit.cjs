@@ -63,11 +63,45 @@ fs.mkdirSync(outDir, { recursive: true });
           await page.screenshot({ path: path.join(outDir, viewport.name + '-' + view + '-viewport.png') });
           results.push({ viewport: viewport.name, view, ...state });
           if (state.scrollWidth > state.width + 1) errors.push(viewport.name + ': horizontal overflow in ' + view);
+          if (view === 'collection') {
+            const colors = await page.evaluate(() => ({
+              kpiText: getComputedStyle(document.querySelector('#collectionSummary>.stat strong')).color,
+              kpiBg: getComputedStyle(document.querySelector('#collectionSummary>.stat')).backgroundColor,
+              healthText: document.querySelector('.collection-health-card strong') ? getComputedStyle(document.querySelector('.collection-health-card strong')).color : null,
+              emptyText: document.querySelector('.collection-empty b') ? getComputedStyle(document.querySelector('.collection-empty b')).color : null
+            }));
+            if (colors.kpiText !== 'rgb(23, 43, 59)' || colors.kpiBg !== 'rgb(255, 255, 255)') errors.push(viewport.name + ': collection KPI contrast regression ' + JSON.stringify(colors));
+            if (colors.healthText && colors.healthText !== 'rgb(255, 255, 255)') errors.push(viewport.name + ': collection health text contrast regression ' + JSON.stringify(colors));
+            if (colors.emptyText && colors.emptyText !== 'rgb(255, 255, 255)') errors.push(viewport.name + ': collection empty-state contrast regression ' + JSON.stringify(colors));
+          }
+          if (view === 'radar') {
+            const color = await page.locator('#radarList .empty').evaluate(el => getComputedStyle(el).color).catch(() => null);
+            if (color && color !== 'rgb(234, 242, 248)') errors.push(viewport.name + ': radar empty-state text is not light enough (' + color + ')');
+          }
           const expected = ({collection:'collectionView',pricefinder:'priceFinderView',market:'marketView',radar:'radarView'})[view];
           if (state.visibleViews.length !== 1 || state.visibleViews[0] !== expected) {
             errors.push(viewport.name + ': view isolation failed in ' + view + ' (visible: ' + state.visibleViews.join(',') + ')');
           }
         } else errors.push(viewport.name + ': navigation control missing for ' + view);
+      }
+      // Audit secondary views available from the "Más" menu.
+      for (const view of ['odds','favorites','data','grading']) {
+        await page.locator('#moreNavButton').click();
+        const menuItem = page.locator('#moreNavMenu [data-view="' + view + '"]');
+        if (await menuItem.count()) {
+          await menuItem.click();
+          await page.waitForTimeout(250);
+          const expected = ({odds:'oddsView',favorites:'favView',data:'dataView',grading:'gradingView'})[view];
+          const state = await page.evaluate(() => {
+            const ids = ['cardView','collectionView','priceFinderView','marketView','radarView','oddsView','favView','dataView','gradingView'];
+            const visibleViews = ids.filter(id => {const el=document.getElementById(id);return el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().height>0});
+            return {visibleViews,width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth};
+          });
+          results.push({viewport:viewport.name,view,...state});
+          if(state.visibleViews.length!==1||state.visibleViews[0]!==expected)errors.push(viewport.name+': secondary view isolation failed in '+view+' ('+state.visibleViews.join(',')+')');
+          if(state.scrollWidth>state.width+1)errors.push(viewport.name+': horizontal overflow in '+view);
+          await page.screenshot({path:path.join(outDir,viewport.name+'-'+view+'.png'),fullPage:true});
+        } else errors.push(viewport.name+': secondary navigation control missing for '+view);
       }
       await page.locator('.bottom-nav [data-view="cards"]').first().click();
       const contrast = await page.evaluate(() => {
