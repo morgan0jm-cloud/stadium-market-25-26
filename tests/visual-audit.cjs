@@ -223,8 +223,10 @@ fs.mkdirSync(outDir, { recursive: true });
           errors.push('variant inventory: Stadium Club Chrome collection option missing');
         } else {
           await collection.selectOption(uccValue);
-          await page.waitForTimeout(1200);
-          await page.evaluate(() => window.openCard(encodeURIComponent('Base|5|Max Dowman')));
+          await page.waitForFunction(id => window.cardVaultLoadedCollectionId === id, uccValue, { timeout: 30000 });
+          await page.evaluate(() => window.openCardForCollection(encodeURIComponent('Base|5|Max Dowman')));
+          const collectionFlowOpen = await page.locator('#cvCollectionDetails').evaluate(el => el.open);
+          if (!collectionFlowOpen) errors.push('collection button: Mi colección did not open the add-to-inventory form');
           const variantValues = await page.locator('#ciVariant option').evaluateAll(options => options.map(o => o.value));
           if (!variantValues.includes('Ray Wave')) errors.push('variant inventory: Ray Wave missing from Stadium Club Chrome Max Dowman #5 (' + variantValues.length + ' variants)');
           if (!variantValues.includes('Gold Refractor')) errors.push('variant inventory: Gold Refractor missing from Stadium Club Chrome Max Dowman #5');
