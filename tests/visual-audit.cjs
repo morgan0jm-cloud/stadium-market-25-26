@@ -35,23 +35,66 @@ fs.mkdirSync(outDir, { recursive: true });
       results.push({ viewport: viewport.name, view: 'cards', ...initial });
       if (initial.scrollWidth > initial.width + 1) errors.push(viewport.name + ': horizontal overflow on cards');
       if (initial.cards === 0) errors.push(viewport.name + ': no catalog cards rendered');
+      const actionBoxes = await page.locator('#cards .card').first().locator('.row .btn').evaluateAll(nodes => nodes.map(n => {
+        const r = n.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height};
+      }));
+      if (actionBoxes.length >= 3 && Math.abs(actionBoxes[1].y - actionBoxes[2].y) > 3) {
+        errors.push(viewport.name + ': Collection and Radar actions are not on the same row');
+      }
       for (const view of ['collection', 'pricefinder', 'market', 'radar']) {
         const nav = page.locator('.bottom-nav [data-view="' + view + '"]').first();
         if (await nav.count()) {
           await nav.click();
           await page.waitForTimeout(350);
-          const state = await page.evaluate(() => ({
-            active: document.querySelector('.view.active')?.id || document.querySelector('[data-view].active')?.dataset.view || '',
-            width: document.documentElement.clientWidth,
-            scrollWidth: document.documentElement.scrollWidth
-          }));
+          const state = await page.evaluate(() => {
+            const ids = ['cardView','collectionView','priceFinderView','marketView','radarView','oddsView','favView','dataView','gradingView'];
+            const visibleViews = ids.filter(id => {
+              const el = document.getElementById(id);
+              return el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+            });
+            return {
+              active: document.querySelector('.bottom-nav [data-view].active')?.dataset.view || '',
+              visibleViews,
+              width: document.documentElement.clientWidth,
+              scrollWidth: document.documentElement.scrollWidth
+            };
+          });
           await page.screenshot({ path: path.join(outDir, viewport.name + '-' + view + '.png'), fullPage: true });
           await page.screenshot({ path: path.join(outDir, viewport.name + '-' + view + '-viewport.png') });
           results.push({ viewport: viewport.name, view, ...state });
           if (state.scrollWidth > state.width + 1) errors.push(viewport.name + ': horizontal overflow in ' + view);
+          const expected = ({collection:'collectionView',pricefinder:'priceFinderView',market:'marketView',radar:'radarView'})[view];
+          if (state.visibleViews.length !== 1 || state.visibleViews[0] !== expected) {
+            errors.push(viewport.name + ': view isolation failed in ' + view + ' (visible: ' + state.visibleViews.join(',') + ')');
+          }
         } else errors.push(viewport.name + ': navigation control missing for ' + view);
       }
       await page.locator('.bottom-nav [data-view="cards"]').first().click();
+      const contrast = await page.evaluate(() => {
+        const parse = value => {
+          const m = value.match(/rgba?\\(([^)]+)\\)/); if (!m) return null;
+          const p = m[1].split(',').map(x => parseFloat(x.trim()));
+          return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1};
+        };
+        const lum = c => {
+          const f = v => {v/=255; return v<=.04045?v/12.92:((v+.055)/1.055)**2.4};
+          return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b);
+        };
+        const ratio = (a,b) => {const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+        const selectors = '.photo-placeholder b,.photo-placeholder span,.photo-coverage-item strong,.photo-coverage-item span,.card-market-signal.empty b,.empty,.radar-target,.cm-attribution,.market-observation-meta,.market-variant';
+        const failures = [];
+        document.querySelectorAll(selectors).forEach(el => {
+          if (!el.getClientRects().length) return;
+          const fg = parse(getComputedStyle(el).color); if (!fg) return;
+          let node=el,bg=null;
+          while(node && !bg){const c=parse(getComputedStyle(node).backgroundColor);if(c&&c.a>.95)bg=c;node=node.parentElement}
+          if(!bg) bg={r:255,g:255,b:255,a:1};
+          const value=ratio(fg,bg);
+          if(value<4.5) failures.push({selector:el.className||el.tagName,text:(el.innerText||'').trim().slice(0,55),ratio:Number(value.toFixed(2)),fg:getComputedStyle(el).color});
+        });
+        return failures.slice(0,30);
+      });
+      if (contrast.length) errors.push(viewport.name + ': low contrast candidates: ' + JSON.stringify(contrast));
       const firstCardButton = page.locator('#cards .card button[onclick^="openCard("]').first();
       if (await firstCardButton.count()) {
         await firstCardButton.click();
