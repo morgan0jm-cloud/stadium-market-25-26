@@ -1,0 +1,40 @@
+name: CardVault visual audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'URL to audit (leave blank for production)'
+        required: false
+        default: 'https://stadium-market-25-26-web.vercel.app'
+
+permissions:
+  contents: read
+
+jobs:
+  visual-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Audit production UI
+        env:
+          CARDVAULT_URL: ${{ inputs.target_url }}
+        run: node tests/visual-audit.cjs
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cardvault-visual-audit
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
