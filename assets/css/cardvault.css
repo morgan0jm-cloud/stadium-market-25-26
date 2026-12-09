@@ -741,3 +741,9 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 
 /* KPI contrast: all statistic tiles now use dark numerals on light surfaces */
 .stat strong{color:#172b3b!important}
+
+
+/* Photo coverage counters: readable on their intentionally dark tiles */
+.photo-coverage-item{color:#eef5f8!important}
+.photo-coverage-item strong{color:#f2f7fb!important}
+.photo-coverage-item span{color:#b7c5d0!important}
