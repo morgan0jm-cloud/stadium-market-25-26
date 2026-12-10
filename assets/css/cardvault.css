@@ -1015,3 +1015,16 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 .cv-copy-actions .btn.cv-danger{background:transparent!important;border-color:var(--cv-line)!important;color:var(--cv-hi)!important}
 .cv-open-card{width:100%;margin:12px 0 0!important;padding:10px;border-radius:8px;border:1px solid var(--cv-line)!important;background:transparent!important;color:var(--cv-fg)!important;font-weight:600;text-align:center;justify-content:center}
 body.cv-sheet-open{overflow:hidden}
+
+/* ===== Cabecera compacta (estilo Siesta TCG) ===== */
+.hero.cv-appbar{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px!important;padding:8px 10px 8px 14px!important;margin:0 0 10px!important;border-radius:8px!important;background:#fbfaf7!important;border:1px solid #d9d5cb!important;box-shadow:none!important;min-height:56px}
+.hero.cv-appbar:after{display:none!important}
+.hero.cv-appbar .brand{flex:0 0 auto;font-size:18px!important;font-weight:800;letter-spacing:-.3px;color:#1d2327!important;line-height:1}
+.hero.cv-appbar .brand span{color:#0f6e6e!important}
+.hero.cv-appbar #collectionSelect{flex:1 1 auto;width:auto!important;min-width:0;max-width:360px!important;margin-left:auto;min-height:44px;padding:8px 10px!important;border-radius:8px!important;background:#fff!important;color:#1d2327!important;border:1px solid #d9d5cb!important;font-size:14px!important;font-weight:600}
+.hero.cv-appbar .install-app-btn{flex:0 0 auto;display:none;min-height:44px}
+.cv-data-summary .stats{margin:10px 0 0}
+.cv-data-summary h3{margin-top:0}
+.hero.cv-appbar .brand{display:flex;align-items:center;gap:6px}
+.hero.cv-appbar .brand::before{width:28px!important;height:28px!important;flex:0 0 28px!important;border-radius:7px!important;box-shadow:none!important}
+.hero.cv-appbar .brand span{margin-left:-4px}
