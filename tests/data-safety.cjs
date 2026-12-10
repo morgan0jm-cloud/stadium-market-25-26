@@ -133,6 +133,51 @@ const ids = page => page.evaluate(() => globalInventoryRecords().map(r => r.coll
       await ctx.close();
     }
 
+    // Catálogo con fichas: insignia «Tengo ×n», tocar abre la ficha, selección solo bajo demanda
+    {
+      const ctx = await newContext(browser);
+      const { page, errors } = await openSeeded(ctx, seedStore(base, L));
+      await page.evaluate(() => { collectionItems.push({ id: 't-cat', cardKey: key(cards[0]), variant: 'Base', qty: 2, saleStatus: 'En colección' }); persist(); });
+      await page.reload(); await page.waitForTimeout(900);
+      const first = page.locator('#cards .card.cv-ctile').first();
+      check('Catálogo en fichas compactas (2 por fila)', await page.evaluate(() => getComputedStyle(document.getElementById('cards')).gridTemplateColumns.split(' ').length) === 2);
+      check('La ficha muestra «Tengo ×2»', (await first.locator('.cv-qty').innerText()).includes('×2'));
+      check('Barra de selección oculta hasta pulsar «Seleccionar»', await page.locator('#bulkCatalogToolbar').isHidden());
+      await first.locator('.cv-ctile-main').click(); await page.waitForTimeout(300);
+      check('Tocar una carta del catálogo abre su ficha', await page.locator('#modal.show').count() === 1);
+      check('La ficha muestra foto arriba y las copias que tienes', await page.locator('#cvModalArt > *').count() === 1 && (await page.locator('#cvModalOwned').innerText()).includes('2 copias'));
+      await page.locator('#cvTab-market').click();
+      check('Pestañas de la ficha: Mercado muestra solo su panel', await page.evaluate(() => !document.getElementById('cvPanel-market').hidden && document.getElementById('cvPanel-mine').hidden));
+      await page.locator('#btnAddToCollection').click(); await page.waitForTimeout(300);
+      check('«＋ Mi colección» vuelve a la pestaña y abre el formulario', await page.evaluate(() => !document.getElementById('cvPanel-mine').hidden && document.getElementById('cvCollectionDetails').open));
+      await page.evaluate(() => closeModal());
+      await page.locator('#toggleBulkMode').click();
+      await page.locator('#cards .cv-ctile-main').nth(1).click();
+      check('En modo selección, tocar selecciona en vez de abrir', await page.evaluate(() => bulkSelected.size === 1 && !document.getElementById('modal').classList.contains('show')));
+      check('La barra de selección aparece en modo selección', await page.locator('#bulkCatalogToolbar').isVisible());
+      const nav = await page.evaluate(() => [...document.querySelectorAll('.bottom-nav .nav-item')].map(n => [parseFloat(getComputedStyle(n).fontSize), n.getBoundingClientRect().height]));
+      check('Navegación legible y táctil (≥12px, ≥44px)', nav.every(([f, h]) => f >= 12 && h >= 44), JSON.stringify(nav));
+      check('Sin errores JavaScript (catálogo)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // Mercado y Radar: «Filtros (n)» y estados vacíos con acción
+    {
+      const ctx = await newContext(browser);
+      const { page, errors } = await openSeeded(ctx, seedStore(base, L));
+      await page.evaluate(() => setActiveView('market'));
+      await page.locator('#mkFiltersToggle').click();
+      await page.selectOption('#marketType', 'listing');
+      check('Mercado: «Filtros (n)» cuenta los filtros', (await page.locator('#mkFiltersToggle').innerText()) === 'Filtros (1)');
+      check('Mercado: sin ventas se muestra un mensaje en vez de cifras a cero', await page.locator('#salesDashboard .cv-empty').count() === 1 && await page.locator('#salesDashboard .stat').count() === 0);
+      await page.evaluate(() => setActiveView('radar'));
+      check('Radar vacío: mensaje con acción y sin cajas a cero', await page.locator('#radarList [data-cv-goto="cards"]').count() === 1 && await page.locator('#radarSummary').isHidden());
+      await page.locator('#radarList [data-cv-goto="cards"]').click();
+      check('La acción del radar lleva al catálogo', await page.evaluate(() => !document.getElementById('cardView').classList.contains('hide')));
+      check('Sin errores JavaScript (Mercado y Radar)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
     // Estilo Siesta: aviso de copia pendiente, «Filtros (n)» y filtros recordados al volver
     {
       const ctx = await newContext(browser);
