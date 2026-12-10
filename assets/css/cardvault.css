@@ -1189,3 +1189,13 @@ html body #marketView .market-toolbar.cv-filters{display:block!important;backgro
 .cv-related-tile img,.cv-related-ph{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:5px;background:#e3e6e8;display:flex;align-items:center;justify-content:center;font-weight:700;color:#55606a;font-size:12px}
 .cv-related-tile small{font-size:11px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .cv-related-tile .cv-explore-owned{position:absolute;top:8px;right:8px}
+
+.cv-card-facts{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0 0;font-size:12px}
+.cv-card-facts div{min-width:0}
+.cv-card-facts dt{color:#55606a;font-size:11px;margin:0}
+.cv-card-facts dd{margin:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-catalog-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.cv-catalog-stats div{background:#f6f8f9;border:1px solid #e3e6e8;border-radius:8px;padding:10px;text-align:center;display:flex;flex-direction:column}
+.cv-catalog-stats b{font-size:18px;color:#0f6e6e}
+.cv-catalog-stats span{font-size:12px;color:#55606a}
+.cv-offers h4{margin:12px 0 6px;font-size:14px}
