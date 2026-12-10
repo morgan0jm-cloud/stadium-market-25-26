@@ -145,6 +145,11 @@ const ids = page => page.evaluate(() => globalInventoryRecords().map(r => r.coll
       check('Barra de selección oculta hasta pulsar «Seleccionar»', await page.locator('#bulkCatalogToolbar').isHidden());
       await first.locator('.cv-ctile-main').click(); await page.waitForTimeout(300);
       check('Tocar una carta del catálogo abre su ficha', await page.locator('#modal.show').count() === 1);
+      check('La ficha muestra foto arriba y las copias que tienes', await page.locator('#cvModalArt > *').count() === 1 && (await page.locator('#cvModalOwned').innerText()).includes('2 copias'));
+      await page.locator('#cvTab-market').click();
+      check('Pestañas de la ficha: Mercado muestra solo su panel', await page.evaluate(() => !document.getElementById('cvPanel-market').hidden && document.getElementById('cvPanel-mine').hidden));
+      await page.locator('#btnAddToCollection').click(); await page.waitForTimeout(300);
+      check('«＋ Mi colección» vuelve a la pestaña y abre el formulario', await page.evaluate(() => !document.getElementById('cvPanel-mine').hidden && document.getElementById('cvCollectionDetails').open));
       await page.evaluate(() => closeModal());
       await page.locator('#toggleBulkMode').click();
       await page.locator('#cards .cv-ctile-main').nth(1).click();

@@ -1126,3 +1126,27 @@ html body #photoCoverage .photo-coverage-item{background:var(--cv-bg)!important;
 html body #photoCoverage .photo-coverage-item strong,html body #photoCoverage .photo-coverage-item b{color:var(--cv-fg)!important}
 html body #photoCoverage .photo-coverage-item span,html body #photoCoverage .photo-coverage-item small{color:var(--cv-muted)!important;font-size:12px!important}
 html body #photoCoverage .photo-coverage-item.active{background:#e2eeec!important;border-color:var(--cv-accent)!important}
+
+/* ===== Ficha de carta: cabecera con foto + 3 pestañas ===== */
+html body .cv-card-modal{padding:14px!important;max-width:560px}
+.cv-card-modal>.close{float:none!important;position:absolute!important;top:10px;right:10px;z-index:3;min-height:44px}
+.cv-card-head{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:start;padding-right:84px;margin-bottom:10px}
+@media(max-width:420px){.cv-card-head{padding-right:0}.cv-card-info{padding-top:46px}}
+.cv-card-art{width:112px;aspect-ratio:63/88;border-radius:6px;overflow:hidden;border:1px solid var(--cv-line);background:var(--cv-surface);display:flex}
+.cv-card-art .card-photo-wrap{width:100%;height:100%;margin:0!important;position:relative}
+.cv-card-art img{width:100%!important;height:100%!important;object-fit:cover;display:block;max-height:none!important;border-radius:0!important;margin:0!important}
+.cv-card-art .photo-provenance{position:absolute;left:4px;right:4px;bottom:4px;font-size:11px!important;line-height:1.2;padding:2px 4px;border-radius:4px;background:rgba(251,250,247,.94)!important;color:var(--cv-muted)!important}
+.cv-card-art .photo-placeholder{margin:auto;padding:8px;text-align:center;font-size:12px;color:var(--cv-muted);background:none!important;border:0!important;min-height:0!important}
+.cv-card-info h2{font-family:var(--cv-display);font-size:20px!important;line-height:1.2;margin:0 0 6px!important}
+html body .cv-card-info #modalMeta{display:block;background:none!important;border:0!important;padding:0!important;margin:0 0 6px!important;font-size:13px;color:var(--cv-muted)!important}
+.cv-card-owned{margin:0;font-size:13px;font-weight:600;color:var(--cv-muted)}
+.cv-card-owned.is-owned{color:var(--cv-good)}
+.cv-card-modal .card-modal-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
+.cv-card-modal .card-modal-actions .btn{font-size:13px!important;text-transform:none}
+.cv-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin:8px 0 10px;border:1px solid var(--cv-line);border-radius:10px;background:var(--cv-surface)}
+.cv-tabs [role=tab]{all:unset;box-sizing:border-box;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:7px;font-weight:600;font-size:14px;color:var(--cv-muted);cursor:pointer}
+.cv-tabs [role=tab][aria-selected=true]{background:var(--cv-accent);color:#fff}
+.cv-tabs [role=tab]:focus-visible{outline:2px solid var(--cv-accent);outline-offset:2px}
+.cv-tabpanel[hidden]{display:none!important}
+.cv-tabpanel>details.cv-details{margin:0 0 8px}
+html body #cardActionFeedback:empty{display:none}
