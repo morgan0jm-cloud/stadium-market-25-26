@@ -46,7 +46,8 @@
     // Las fotos privadas del ejemplar pertenecen a «Mi colección», no al mercado.
     const mine = document.getElementById('cvPanel-mine');
     const own = document.querySelector('#modalPhoto .cv-photo-details');
-    if (mine && own) mine.appendChild(own);
+    // Se quita la sección de la ficha anterior: sus ids repetidos harían que la subida leyera el input viejo.
+    if (mine && own) { mine.querySelectorAll('.cv-photo-details').forEach(x => x.remove()); mine.appendChild(own); }
     decorateOwned();
   }
 

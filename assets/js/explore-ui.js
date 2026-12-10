@@ -1,0 +1,124 @@
+// Explorar: buscador global, página de jugador y «más cartas de esta serie».
+// Solo lectura: consulta el catálogo público de Supabase y no modifica la colección del usuario.
+(function(){
+  const LIMIT=120;
+  const h=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const cardKeyOf=r=>(r.subset||'Base')+'|'+String(r.card_number)+'|'+r.player_name;
+  function colInfo(id){return (typeof collectionCatalog!=='undefined'&&collectionCatalog.find(c=>c.id===id))||{id,name:'Colección',season:''}}
+  function ownedQty(colId,k){
+    const items=colId===activeCollectionId?collectionItems:(collectionStateStore?.[colId]?.collectionItems||[]);
+    return (items||[]).filter(x=>x.cardKey===k&&x.saleStatus!=='Vendida').reduce((s,x)=>s+Number(x.qty||0),0);
+  }
+  async function query(filter,limit=LIMIT){
+    const headers={apikey:SUPABASE_PUBLISHABLE_KEY,'Accept-Profile':'stadium_market'};
+    const url=SUPABASE_URL+'/rest/v1/cards?'+filter+'&select=id,collection_id,card_number,player_name,team_name,subset,is_rookie,is_autograph,image_url&order=player_name.asc,collection_id.asc,subset.asc,card_number.asc&limit='+limit;
+    const r=await fetch(url,{headers});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }
+  // PostgREST: los caracteres reservados se quitan para no romper el filtro.
+  const clean=q=>String(q||'').replace(/[*,()"\\%]/g,' ').replace(/\s+/g,' ').trim();
+
+  function panel(){
+    let el=document.getElementById('cvExplore');
+    if(el)return el;
+    el=document.createElement('div');el.id='cvExplore';el.className='cv-explore';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Explorar todas las colecciones');
+    el.innerHTML='<div class="cv-explore-box"><div class="cv-explore-head"><input id="cvExploreInput" class="input" type="search" placeholder="Buscar jugador en todas las colecciones…" aria-label="Buscar jugador en todas las colecciones" autocomplete="off"><button type="button" class="btn" id="cvExploreClose" aria-label="Cerrar">✕</button></div><div id="cvExploreTitle" class="cv-explore-title"></div><div id="cvExploreBody" class="cv-explore-body"><p class="source">Escribe al menos 3 letras del nombre del jugador.</p></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click',e=>{if(e.target===el)close()});
+    el.querySelector('#cvExploreClose').onclick=close;
+    let t;el.querySelector('#cvExploreInput').addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>search(e.target.value),350)});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el.classList.contains('show'))close()});
+    return el;
+  }
+  function close(){document.getElementById('cvExplore')?.classList.remove('show')}
+  function open(){const el=panel();el.classList.add('show');return el}
+
+  function render(rows,title,limit=LIMIT){
+    const body=document.getElementById('cvExploreBody');
+    document.getElementById('cvExploreTitle').innerHTML=title;
+    if(!rows.length){body.innerHTML='<p class="empty">No hay resultados</p>';return}
+    const groups=new Map();
+    rows.forEach(r=>{(groups.get(r.collection_id)||groups.set(r.collection_id,[]).get(r.collection_id)).push(r)});
+    const ordered=[...groups.entries()].sort((a,b)=>String(colInfo(b[0]).season).localeCompare(String(colInfo(a[0]).season))||String(colInfo(a[0]).name).localeCompare(String(colInfo(b[0]).name)));
+    body.innerHTML=(rows.length>=limit?`<p class="source">Se muestran las primeras ${limit} cartas. Afina la búsqueda para ver más.</p>`:'')+ordered.map(([colId,list])=>{
+      const col=colInfo(colId);
+      return `<section class="cv-explore-group"><h3>${h(col.name)}${col.season?` <span class="source">${h(col.season)}</span>`:''}</h3>`+list.map(r=>{
+        const k=cardKeyOf(r),q=ownedQty(colId,k);
+        return `<button type="button" class="cv-explore-row" data-col="${h(colId)}" data-key="${h(encodeURIComponent(k))}"><span class="cv-explore-code">${h(r.card_number)}</span><span class="cv-explore-main"><b>${h(r.player_name)}</b><small>${h(r.subset||'Base')}${r.team_name?' · '+h(r.team_name):''}${r.is_rookie?' · RC':''}${r.is_autograph?' · Auto':''}</small></span>${q?`<span class="cv-explore-owned" title="En tu colección">×${q}</span>`:''}</button>`;
+      }).join('')+'</section>';
+    }).join('');
+    body.querySelectorAll('.cv-explore-row').forEach(b=>b.onclick=()=>goTo(b.dataset.col,b.dataset.key));
+  }
+  async function run(filter,title,limit){
+    const body=document.getElementById('cvExploreBody');
+    body.innerHTML='<p class="source">Buscando…</p>';
+    try{const rows=await query(filter,limit);render(rows,title+` <span class="source">· ${rows.length} cartas</span>`,limit)}catch(e){body.innerHTML='<p class="empty">No se pudo consultar el catálogo ('+h(e.message)+').</p>'}
+  }
+  let seq=0;
+  async function search(q){
+    q=clean(q);
+    if(q.length<3){document.getElementById('cvExploreBody').innerHTML='<p class="source">Escribe al menos 3 letras del nombre del jugador.</p>';document.getElementById('cvExploreTitle').textContent='';return}
+    const mine=++seq;
+    const filter='player_name=ilike.'+encodeURIComponent('*'+q.split(' ').join('*')+'*');
+    const body=document.getElementById('cvExploreBody');body.innerHTML='<p class="source">Buscando…</p>';
+    try{const rows=await query(filter);if(mine===seq)render(rows,'Resultados para «'+h(q)+'» en todas las colecciones')}catch(e){if(mine===seq)body.innerHTML='<p class="empty">No se pudo consultar el catálogo ('+h(e.message)+').</p>'}
+  }
+  async function goTo(colId,encKey){
+    close();
+    if(colId!==activeCollectionId){
+      const sel=document.getElementById('collectionSelect');
+      await switchCollection(colId);
+      if(sel)sel.value=activeCollectionId;
+      if(activeCollectionId!==colId)return;
+    }
+    if(typeof setActiveView==='function')try{setActiveView('cards');document.querySelectorAll('.bottom-nav .nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view==='cards'))}catch(e){}
+    openCard(encKey);
+  }
+
+  window.cvOpenGlobalSearch=function(){const el=open();const input=el.querySelector('#cvExploreInput');input.value='';search('');setTimeout(()=>input.focus(),50)};
+  window.cvOpenPlayer=function(name){
+    const el=open();el.querySelector('#cvExploreInput').value='';
+    seq++;
+    run('player_name=eq.'+encodeURIComponent(name),'Todas las cartas de <b>'+h(name)+'</b>',1000);
+  };
+
+  // Ficha de carta: «Más de jugador» y «Más cartas de esta serie».
+  function relatedHTML(c){
+    const same=cards.filter(x=>x.section===c.section&&key(x)!==key(c));
+    const shown=same.slice(0,30);
+    const tiles=shown.map(x=>{
+      const k=key(x),q=ownedQty(activeCollectionId,k),img=typeof cardImage==='function'?cardImage(x):'';
+      return `<button type="button" class="cv-related-tile" data-key="${h(encodeURIComponent(k))}" title="${h(x.name)}">${img?`<img src="${h(img)}" alt="" loading="lazy">`:`<span class="cv-related-ph">${h(x.code)}</span>`}<small>${h(x.code)} · ${h(x.name)}</small>${q?`<span class="cv-explore-owned">×${q}</span>`:''}</button>`;
+    }).join('');
+    return `<div class="cv-related"><button type="button" class="btn cv-more-player" data-name="${h(c.name)}">Más de ${h(c.name)} en todas las colecciones</button>`+
+      (same.length?`<h4>Más cartas de esta serie <span class="source">${h(c.section)} · ${same.length}</span></h4><div class="cv-related-strip">${tiles}</div>`:'')+'</div>';
+  }
+  const baseOpenCard=window.openCard;
+  if(typeof baseOpenCard==='function'){
+    window.openCard=function(enc){
+      baseOpenCard(enc);
+      const c=cards.find(x=>key(x)===decodeURIComponent(enc));
+      const modal=document.getElementById('modal');
+      if(!c||!modal)return;
+      modal.querySelectorAll('.cv-related').forEach(x=>x.remove());
+      const panels=modal.querySelectorAll('[data-cv-panel]'),last=panels[panels.length-1];
+      // Debajo de las pestañas, visible en cualquiera de ellas.
+      if(last)last.insertAdjacentHTML('afterend',relatedHTML(c));else document.getElementById('modalPhoto')?.insertAdjacentHTML('beforeend',relatedHTML(c));
+      const host=modal.querySelector('.cv-related');if(!host)return;
+      host.querySelector('.cv-more-player').onclick=e=>cvOpenPlayer(e.currentTarget.dataset.name);
+      host.querySelectorAll('.cv-related-tile').forEach(b=>b.onclick=()=>{openCard(b.dataset.key);modal.querySelector('.modal-content,.box')?.scrollTo?.({top:0})});
+    };
+  }
+
+  // Botón en la barra superior.
+  function addButton(){
+    const bar=document.querySelector('header.cv-appbar');
+    if(!bar||document.getElementById('cvGlobalSearchBtn'))return;
+    const b=document.createElement('button');b.type='button';b.id='cvGlobalSearchBtn';b.className='btn cv-global-search-btn';b.setAttribute('aria-label','Buscar en todas las colecciones');b.textContent='⌕ Todas';
+    b.onclick=window.cvOpenGlobalSearch;
+    const sel=document.getElementById('collectionSelect');
+    sel&&sel.nextSibling?bar.insertBefore(b,sel.nextSibling):bar.appendChild(b);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addButton);else addButton();
+})();

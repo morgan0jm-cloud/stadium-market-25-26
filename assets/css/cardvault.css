@@ -1165,3 +1165,27 @@ html body #marketView .market-toolbar.cv-filters{display:block!important;backgro
 .cv-empty p{margin:0 0 12px;color:var(--cv-fg);line-height:1.45}
 .cv-empty .cv-btn{min-height:44px;padding:10px 16px}
 #radarSummary[hidden]{display:none!important}
+
+/* Explorar: buscador global, jugador y serie */
+.cv-global-search-btn{flex:0 0 auto;min-height:44px;white-space:nowrap}
+.cv-explore{position:fixed;inset:0;z-index:100000;background:rgba(15,20,25,.55);display:none;align-items:flex-start;justify-content:center;padding:12px}
+.cv-explore.show{display:flex}
+.cv-explore-box{background:#fff;color:#1d2327;width:100%;max-width:640px;max-height:calc(100vh - 24px);display:flex;flex-direction:column;border-radius:10px;overflow:hidden}
+.cv-explore-head{display:flex;gap:8px;padding:10px;border-bottom:1px solid #e3e6e8}
+.cv-explore-head .input{flex:1;min-width:0;min-height:44px}
+.cv-explore-title{padding:8px 12px 0;font-size:14px}
+.cv-explore-body{overflow:auto;padding:6px 10px 14px}
+.cv-explore-group h3{font-size:14px;margin:12px 2px 6px;color:#0f6e6e}
+.cv-explore-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#f6f8f9;border:1px solid #e3e6e8;border-radius:8px;padding:8px 10px;margin:0 0 6px;min-height:44px;cursor:pointer;color:inherit;font:inherit}
+.cv-explore-code{flex:0 0 auto;min-width:48px;font-weight:700;font-size:12px;color:#55606a}
+.cv-explore-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.cv-explore-main small{color:#55606a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-explore-owned{flex:0 0 auto;background:#0f6e6e;color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
+.cv-related{margin:10px 0}
+.cv-related h4{margin:12px 0 6px;font-size:14px}
+.cv-more-player{width:100%;min-height:44px}
+.cv-related-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.cv-related-tile{position:relative;flex:0 0 96px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;background:#f6f8f9;border:1px solid #e3e6e8;border-radius:8px;padding:6px;cursor:pointer;color:inherit;font:inherit;text-align:left}
+.cv-related-tile img,.cv-related-ph{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:5px;background:#e3e6e8;display:flex;align-items:center;justify-content:center;font-weight:700;color:#55606a;font-size:12px}
+.cv-related-tile small{font-size:11px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cv-related-tile .cv-explore-owned{position:absolute;top:8px;right:8px}
