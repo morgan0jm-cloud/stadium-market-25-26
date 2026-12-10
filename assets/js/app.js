@@ -474,7 +474,7 @@ function renderCollection(){
  const detailsOpen=sessionStorage.getItem('cv:details')==='1';
  const result=value-valuedCost;
  collectionSummary.innerHTML=`<div class="cv-strip"><div><small>Valor</small><b>${valued.length?money(value):'—'}</b></div><div><small>Invertido</small><b>${money(cost)}</b></div><div><small>Resultado</small><b class="${valued.length?(result>=0?'cv-pos':'cv-neg'):''}">${valued.length?(result>=0?'+':'')+money(result):'—'}</b></div></div>
-  <button type="button" class="cv-more" aria-expanded="${detailsOpen}" data-cv-details>${detailsOpen?'Menos detalles ▴':'Más detalles ▾'+(unvaluedCopies?' · '+unvaluedCopies+' sin valorar':'')}</button>
+  <button type="button" class="cv-more-btn" aria-expanded="${detailsOpen}" data-cv-details>${detailsOpen?'Menos detalles ▴':'Más detalles ▾'+(unvaluedCopies?' · '+unvaluedCopies+' sin valorar':'')}</button>
   ${detailsOpen?`<div class="cv-kpis">${[['Cartas',distinct,products+' colección(es)'],['Copias',copies,duplicateCopies+' repetidas'],['Checklist',pctDone+'%',haveChecklist+' de '+totalChecklist+' · faltan '+missingChecklist],['Rentabilidad',roi===null?'—':(roi>=0?'+':'')+roi.toFixed(1)+'%','Solo copias valoradas'],['Sin valorar',unvaluedCopies,'copias sin precio de mercado'],['Venta / cambio',listed+' / '+tradeCopies,reserved+' reservadas']].map(([k,v,sub])=>`<div class="cv-kpi"><small>${k}</small><b>${v}</b><span>${sub}</span></div>`).join('')}</div>`:''}`;
  collectionSummary.querySelector('[data-cv-details]')?.addEventListener('click',()=>{sessionStorage.setItem('cv:details',detailsOpen?'0':'1');renderCollection()});
  const sectionFilter=document.getElementById('collectionSection');

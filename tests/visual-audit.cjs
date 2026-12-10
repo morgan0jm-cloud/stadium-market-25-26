@@ -201,7 +201,7 @@ fs.mkdirSync(outDir, { recursive: true });
           return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b);
         };
         const ratio = (a,b) => {const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-        const selectors = '.photo-placeholder b,.photo-placeholder span,.photo-coverage-item strong,.photo-coverage-item span,#collectionSummary .cv-strip b,#collectionSummary .cv-strip small,.cv-more,.cv-result-count,.collection-filter-chip,.cv-name,.cv-meta,.cv-variant,.cv-price b,.collection-empty b,.collection-empty p,.cm-attribution';
+        const selectors = '.photo-placeholder b,.photo-placeholder span,.photo-coverage-item strong,.photo-coverage-item span,#collectionSummary .cv-strip b,#collectionSummary .cv-strip small,.cv-more-btn,.cv-result-count,.collection-filter-chip,.cv-name,.cv-meta,.cv-variant,.cv-price b,.collection-empty b,.collection-empty p,.cm-attribution';
         const failures = [];
         document.querySelectorAll(selectors).forEach(el => {
           if (!el.getClientRects().length) return;
