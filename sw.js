@@ -1,5 +1,5 @@
-const CACHE='cardvault-shell-v132';
-const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./assets/css/cardvault.css?v=123','./assets/js/catalog-data.js','./assets/js/data-safety.js','./assets/js/app.js','./assets/js/collection-ui.js','./assets/js/card-modal-ui.js','./assets/js/views-ui.js','./assets/js/install.js','./assets/js/cloud-sync.js'];
+const CACHE='cardvault-shell-v133';
+const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./assets/css/cardvault.css?v=124','./assets/js/catalog-data.js','./assets/js/data-safety.js','./assets/js/app.js','./assets/js/collection-ui.js','./assets/js/card-modal-ui.js','./assets/js/views-ui.js','./assets/js/install.js','./assets/js/cloud-sync.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k.startsWith('stadium-market-shell-')||k.startsWith('cardvault-shell-'))&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
