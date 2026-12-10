@@ -133,6 +133,27 @@ const ids = page => page.evaluate(() => globalInventoryRecords().map(r => r.coll
       await ctx.close();
     }
 
+    // Catálogo con fichas: insignia «Tengo ×n», tocar abre la ficha, selección solo bajo demanda
+    {
+      const ctx = await newContext(browser);
+      const { page, errors } = await openSeeded(ctx, seedStore(base, L));
+      await page.evaluate(() => { collectionItems.push({ id: 't-cat', cardKey: key(cards[0]), variant: 'Base', qty: 2, saleStatus: 'En colección' }); persist(); });
+      await page.reload(); await page.waitForTimeout(900);
+      const first = page.locator('#cards .card.cv-ctile').first();
+      check('Catálogo en fichas compactas (2 por fila)', await page.evaluate(() => getComputedStyle(document.getElementById('cards')).gridTemplateColumns.split(' ').length) === 2);
+      check('La ficha muestra «Tengo ×2»', (await first.locator('.cv-qty').innerText()).includes('×2'));
+      check('Barra de selección oculta hasta pulsar «Seleccionar»', await page.locator('#bulkCatalogToolbar').isHidden());
+      await first.locator('.cv-ctile-main').click(); await page.waitForTimeout(300);
+      check('Tocar una carta del catálogo abre su ficha', await page.locator('#modal.show').count() === 1);
+      await page.evaluate(() => closeModal());
+      await page.locator('#toggleBulkMode').click();
+      await page.locator('#cards .cv-ctile-main').nth(1).click();
+      check('En modo selección, tocar selecciona en vez de abrir', await page.evaluate(() => bulkSelected.size === 1 && !document.getElementById('modal').classList.contains('show')));
+      check('La barra de selección aparece en modo selección', await page.locator('#bulkCatalogToolbar').isVisible());
+      check('Sin errores JavaScript (catálogo)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
     // Estilo Siesta: aviso de copia pendiente, «Filtros (n)» y filtros recordados al volver
     {
       const ctx = await newContext(browser);

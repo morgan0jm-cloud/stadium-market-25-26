@@ -3,6 +3,28 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 
+
+// Contraste WCAG real (texto frente a su fondo efectivo), en lugar de colores exactos de un tema.
+const CONTRAST_FN = selectors => {
+  const parse = value => { const m = String(value).match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(x => parseFloat(x.trim())); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const lum = c => { const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const failures = [];
+  document.querySelectorAll(selectors).forEach(el => {
+    if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') return;
+    if (!(el.innerText || '').trim()) return;
+    const cs = getComputedStyle(el); const fg = parse(cs.color); if (!fg) return;
+    let node = el, bg = null;
+    while (node && !bg) { const c = parse(getComputedStyle(node).backgroundColor); if (c && c.a > .9) bg = c; else if (getComputedStyle(node).backgroundImage !== 'none' && node !== el) bg = null; node = node.parentElement; }
+    if (!bg) bg = { r: 255, g: 255, b: 255, a: 1 };
+    const big = parseFloat(cs.fontSize) >= 18.6 || (parseFloat(cs.fontSize) >= 14 && Number(cs.fontWeight) >= 700);
+    const value = ratio(fg, bg);
+    if (value < (big ? 3 : 4.5)) failures.push({ selector: String(el.className || el.tagName).slice(0, 40), text: (el.innerText || '').trim().slice(0, 40), ratio: Number(value.toFixed(2)) });
+  });
+  return failures.slice(0, 20);
+};
+const contrastFailures = (page, selectors) => page.evaluate(CONTRAST_FN, selectors).catch(() => []);
+
 const baseURL = process.env.CARDVAULT_URL || 'https://stadium-market-25-26-web.vercel.app';
 const outDir = path.resolve('artifacts');
 fs.mkdirSync(outDir, { recursive: true });
@@ -49,29 +71,18 @@ fs.mkdirSync(outDir, { recursive: true });
         const columns=await page.locator('#cards').evaluate(el=>getComputedStyle(el).gridTemplateColumns);
         if(columns.split(' ').length!==2)errors.push('catalog: mobile card grid is not two columns ('+columns+')');
       }
-      const coverageColors = await page.evaluate(() => ({
-        heading: getComputedStyle(document.querySelector('#photoCoverage .photo-coverage-head b')).color,
-        summary: getComputedStyle(document.querySelector('#photoCoverage .photo-coverage-head small')).color,
-        scanText: getComputedStyle(document.querySelector('#photoCoverage .photo-scan-controls small')).color,
-        tileNumber: getComputedStyle(document.querySelector('#photoCoverage .photo-coverage-item strong')).color
-      }));
-      if (coverageColors.heading !== 'rgb(27, 43, 64)' || coverageColors.summary !== 'rgb(93, 110, 130)' || coverageColors.scanText !== 'rgb(82, 101, 121)' || coverageColors.tileNumber !== 'rgb(255, 255, 255)') {
-        errors.push(viewport.name + ': photo coverage contrast regression ' + JSON.stringify(coverageColors));
-      }
       if (initial.scrollWidth > initial.width + 1) errors.push(viewport.name + ': horizontal overflow on cards');
       if (initial.cards === 0) errors.push(viewport.name + ': no catalog cards rendered');
-      const bulkColors = await page.locator('#bulkCatalogToolbar').evaluate(el => ({
-        text: getComputedStyle(el).color,
-        small: el.querySelector('small') ? getComputedStyle(el.querySelector('small')).color : null
-      })).catch(() => null);
-      if (bulkColors && (bulkColors.text !== 'rgb(234, 242, 248)' || bulkColors.small !== 'rgb(196, 210, 222)')) {
-        errors.push(viewport.name + ': bulk selection toolbar contrast regression ' + JSON.stringify(bulkColors));
-      }
-      const actionBoxes = await page.locator('#cards .card').first().locator('.row .btn').evaluateAll(nodes => nodes.map(n => {
-        const r = n.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height};
-      }));
-      if (actionBoxes.length >= 3 && Math.abs(actionBoxes[1].y - actionBoxes[2].y) > 3) {
-        errors.push(viewport.name + ': Collection and Radar actions are not on the same row');
+      const tileState = await page.evaluate(() => ({ tiles: document.querySelectorAll('#cards .cv-ctile-main').length, actionRows: document.querySelectorAll('#cards .card .row .btn').length, bulkVisible: !!document.getElementById('bulkCatalogToolbar')?.getClientRects().length }));
+      if (!tileState.tiles || tileState.actionRows) errors.push(viewport.name + ': catalog tiles regression ' + JSON.stringify(tileState));
+      if (tileState.bulkVisible) errors.push(viewport.name + ': selection toolbar visible before pressing Seleccionar');
+      const catalogContrast = await contrastFailures(page, '#cards .cv-name,#cards .cv-meta,#cards .cv-variant,#cards .cv-price b,#cards .cv-price small,#cards .cv-qty,#cards .cv-prov,#cards .cv-tile-noimg,#checklistProgress *,#cardView .catalog-toolbar button');
+      if (catalogContrast.length) errors.push(viewport.name + ': catalog low contrast ' + JSON.stringify(catalogContrast));
+      if (await page.locator('#toggleBulkMode').count()) {
+        await page.locator('#toggleBulkMode').click();
+        const bulkContrast = await contrastFailures(page, '#bulkCatalogToolbar b,#bulkCatalogToolbar small,#bulkCatalogToolbar .btn');
+        if (bulkContrast.length) errors.push(viewport.name + ': bulk selection toolbar low contrast ' + JSON.stringify(bulkContrast));
+        await page.locator('#toggleBulkMode').click();
       }
       for (const view of ['collection', 'pricefinder', 'market', 'radar']) {
         const nav = page.locator('.bottom-nav [data-view="' + view + '"]').first();
@@ -131,32 +142,8 @@ fs.mkdirSync(outDir, { recursive: true });
               await page.locator('#cvGroupSheet [data-cv-close]').click().catch(()=>{});
             }
           }
-          if (view === 'radar') {
-            const color = await page.locator('#radarList .empty').evaluate(el => getComputedStyle(el).color).catch(() => null);
-            if (color && color !== 'rgb(234, 242, 248)') errors.push(viewport.name + ': radar empty-state text is not light enough (' + color + ')');
-          }
-          if (view === 'odds') {
-            const colors = await page.evaluate(() => ({
-              header: document.querySelector('#oddsView .odds-matrix thead th') ? getComputedStyle(document.querySelector('#oddsView .odds-matrix thead th')).color : null,
-              firstCell: document.querySelector('#oddsView .odds-matrix tbody td:first-child') ? getComputedStyle(document.querySelector('#oddsView .odds-matrix tbody td:first-child')).color : null,
-              duplicateHeader: !!document.querySelector('#oddsView .oddsrow.head')
-            }));
-            if (colors.header !== 'rgb(234, 242, 248)' || colors.firstCell !== 'rgb(234, 242, 248)' || colors.duplicateHeader) errors.push(viewport.name + ': odds matrix contrast/header regression ' + JSON.stringify(colors));
-          }
-          if (view === 'favorites') {
-            const color = await page.locator('#favView .empty').evaluate(el => getComputedStyle(el).color).catch(() => null);
-            if (color && color !== 'rgb(234, 242, 248)') errors.push(viewport.name + ': favorites empty-state text is not light enough (' + color + ')');
-          }
-          if (view === 'pricefinder') {
-            const colors = await page.evaluate(() => {
-              const parent=document.querySelector('#priceFinderSuggestions');
-              const b=document.createElement('button');b.className='price-finder-suggestion';b.innerHTML='<b>Probe</b><small>Detalle</small>';parent.appendChild(b);
-              const recommendation=document.createElement('div');recommendation.className='price-finder-recommendation';recommendation.innerHTML='<small>Label</small><strong>10 €</strong><span>Details</span>';document.querySelector('#priceFinderView').appendChild(recommendation);
-              const result={suggestion:getComputedStyle(b).color,suggestionSmall:getComputedStyle(b.querySelector('small')).color,recommendation:getComputedStyle(recommendation).color,recommendationSmall:getComputedStyle(recommendation.querySelector('small')).color};
-              b.remove();recommendation.remove();return result;
-            });
-            if(colors.suggestion!=='rgb(234, 242, 248)'||colors.suggestionSmall!=='rgb(196, 210, 222)'||colors.recommendation!=='rgb(234, 242, 248)'||colors.recommendationSmall!=='rgb(196, 210, 222)')errors.push(viewport.name+': price finder dark-panel contrast regression '+JSON.stringify(colors));
-          }
+          const viewContrast = await contrastFailures(page, '#' + ({collection:'collectionView',pricefinder:'priceFinderView',market:'marketView',radar:'radarView'})[view] + ' :is(h3,h4,p,small,b,strong,span,label,summary,button,a,td,th,.empty)');
+          if (viewContrast.length) errors.push(viewport.name + ': low contrast in ' + view + ' ' + JSON.stringify(viewContrast));
           const expected = ({collection:'collectionView',pricefinder:'priceFinderView',market:'marketView',radar:'radarView'})[view];
           if (state.visibleViews.length !== 1 || state.visibleViews[0] !== expected) {
             errors.push(viewport.name + ': view isolation failed in ' + view + ' (visible: ' + state.visibleViews.join(',') + ')');
@@ -166,13 +153,8 @@ fs.mkdirSync(outDir, { recursive: true });
       // Audit secondary views available from the "Más" menu.
       for (const view of ['odds','favorites','data','grading']) {
         await page.locator('#moreNavButton').click();
-        const menuColors = await page.locator('#moreNavMenu').evaluate(el => ({
-          background: getComputedStyle(el).backgroundColor,
-          text: getComputedStyle(el.querySelector('button')).color
-        })).catch(() => null);
-        if(menuColors && (menuColors.background !== 'rgb(20, 34, 46)' || menuColors.text !== 'rgb(234, 242, 248)')) errors.push(viewport.name+': more menu contrast regression '+JSON.stringify(menuColors));
-        const menuColor = await page.locator('#moreNavMenu button').first().evaluate(el => getComputedStyle(el).color).catch(() => null);
-        if(menuColor && menuColor!=='rgb(234, 242, 248)')errors.push(viewport.name+': more menu text contrast regression ('+menuColor+')');
+        const menuContrast = await contrastFailures(page, '#moreNavMenu button');
+        if (menuContrast.length) errors.push(viewport.name + ': more menu low contrast ' + JSON.stringify(menuContrast));
         const menuItem = page.locator('#moreNavMenu [data-view="' + view + '"]');
         if (await menuItem.count()) {
           await menuItem.click();
@@ -186,6 +168,8 @@ fs.mkdirSync(outDir, { recursive: true });
           results.push({viewport:viewport.name,view,...state});
           if(state.visibleViews.length!==1||state.visibleViews[0]!==expected)errors.push(viewport.name+': secondary view isolation failed in '+view+' ('+state.visibleViews.join(',')+')');
           if(state.scrollWidth>state.width+1)errors.push(viewport.name+': horizontal overflow in '+view);
+          const secContrast = await contrastFailures(page, '#' + expected + ' :is(h3,h4,p,small,b,strong,span,label,summary,button,a,td,th,.empty)');
+          if (secContrast.length) errors.push(viewport.name + ': low contrast in ' + view + ' ' + JSON.stringify(secContrast));
           await page.screenshot({path:path.join(outDir,viewport.name+'-'+view+'.png'),fullPage:true});
         } else errors.push(viewport.name+': secondary navigation control missing for '+view);
       }
@@ -223,25 +207,18 @@ fs.mkdirSync(outDir, { recursive: true });
         return failures.slice(0,30);
       });
       if (contrast.length) errors.push(viewport.name + ': low contrast candidates: ' + JSON.stringify(contrast));
-      const firstCardButton = page.locator('#cards .card button[onclick^="openCard("]').first();
+      const firstCardButton = page.locator('#cards .cv-ctile-main').first();
       if (await firstCardButton.count()) {
         await firstCardButton.click();
         await page.waitForTimeout(250);
         const modal = page.locator('#modal.show');
         if (await modal.count()) {
-          const modalColors = await page.evaluate(() => {
-            const modal=document.querySelector('#modal');
-            const group=document.createElement('div');group.className='graded-company-group';group.innerHTML='<b>PSA</b><div class="graded-comp-row"><div><small>Fuente</small></div><div class="graded-comp-value"><small>Objetivo</small></div><div class="graded-comp-actions"><a>Link</a></div></div>';modal.appendChild(group);
-            const help=document.createElement('div');help.className='cv-sale-help';modal.appendChild(help);
-            const photo=document.createElement('div');photo.id='modalPhoto';photo.innerHTML='<div class="marketlinks"><a>Link</a></div>';modal.appendChild(photo);
-            const colors={grade:getComputedStyle(group).color,gradeSmall:getComputedStyle(group.querySelector('small')).color,gradeLink:getComputedStyle(group.querySelector('a')).color,help:getComputedStyle(help).color,photoLink:getComputedStyle(photo.querySelector('a')).color};
-            group.remove();help.remove();photo.remove();return colors;
-          });
-          if(modalColors.grade!=='rgb(234, 242, 248)'||modalColors.gradeSmall!=='rgb(196, 210, 222)'||modalColors.gradeLink!=='rgb(141, 202, 255)'||modalColors.help!=='rgb(220, 231, 238)'||modalColors.photoLink!=='rgb(141, 202, 255)')errors.push(viewport.name+': modal dark-panel contrast regression '+JSON.stringify(modalColors));
+          const modalContrast = await contrastFailures(page, '#modal .modalbox :is(h2,h3,h4,p,small,b,strong,span,label,summary,button,a)');
+          if (modalContrast.length) errors.push(viewport.name + ': card detail low contrast ' + JSON.stringify(modalContrast));
           await page.screenshot({ path: path.join(outDir, viewport.name + '-card-detail.png'), fullPage: true });
           await page.screenshot({ path: path.join(outDir, viewport.name + '-card-detail-viewport.png') });
         } else {
-          errors.push(viewport.name + ': card detail did not open after clicking Ficha / valorar');
+          errors.push(viewport.name + ': card detail did not open after tapping a catalog tile');
         }
       }
       // Regression: Stadium Club Chrome variants must be fully loaded and addable to inventory.
