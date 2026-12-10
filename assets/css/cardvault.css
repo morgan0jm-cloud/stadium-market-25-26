@@ -1074,3 +1074,55 @@ body.cv-selecting #bulkCatalogToolbar{display:flex!important;position:sticky;top
 #cardView .bulk-catalog-toolbar .btn{min-height:44px;background:var(--cv-surface)!important;color:var(--cv-accent)!important;border:1px solid var(--cv-accent)!important;border-radius:8px!important}
 #cardView .bulk-catalog-toolbar .btn.bulk-add{background:var(--cv-accent)!important;color:#fff!important}
 #cardView .bulk-catalog-toolbar .btn:disabled{opacity:.55}
+
+/* ===== Paleta Siesta TCG en toda la app ===== */
+:root{--bg:#f3f1ec;--panel:#fbfaf7;--panel2:#fbfaf7;--line:#d9d5cb;--text:#1d2327;--muted:#4f595f;--green:#0f6e6e;--gold:#a8641a;--blue:#0f6e6e;--shadow:none}
+html body{background:var(--cv-bg)!important;color:var(--cv-fg)!important}
+html body .box,html body .stat{background:var(--cv-surface)!important;color:var(--cv-fg)!important;border:1px solid var(--cv-line)!important;border-radius:10px!important;box-shadow:none!important}
+html body .stat:before,html body .box:before{display:none!important}
+html body h2,html body h3,html body h4{color:var(--cv-fg)!important}
+html body .source,html body .footer,html body .footer *{color:var(--cv-muted)!important}
+html body .stat small,html body #radarSummary small,html body .sales-dashboard small{font-size:11.5px!important;letter-spacing:.04em;color:var(--cv-muted)!important}
+html body .stat strong{color:var(--cv-fg)!important}
+html body .btn{background:var(--cv-surface)!important;color:var(--cv-accent)!important;border:1px solid var(--cv-accent)!important;border-radius:8px!important;box-shadow:none!important;min-height:44px;font-weight:600}
+html body .btn.primary,html body .btn.bulk-add{background:var(--cv-accent)!important;color:#fff!important}
+html body .btn:disabled{opacity:.55}
+html body .input,html body select,html body textarea,html body input[type=text],html body input[type=number],html body input[type=search],html body input[type=email],html body input[type=url],html body input[type=date]{background:#fff!important;color:var(--cv-fg)!important;border:1px solid var(--cv-line)!important;border-radius:8px!important;min-height:44px}
+html body .input::placeholder,html body input::placeholder,html body textarea::placeholder{color:#6b7479!important}
+html body details>summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer}
+html body .empty{background:var(--cv-surface)!important;color:var(--cv-fg)!important;border:1px dashed var(--cv-line)!important;border-radius:10px!important;box-shadow:none!important}
+html body .negative{color:var(--cv-hi)!important}html body .positive{color:var(--cv-good)!important}
+/* Navegación inferior */
+html body .bottom-nav{background:rgba(251,250,247,.97)!important;border:1px solid var(--cv-line)!important;box-shadow:0 6px 20px rgba(29,35,39,.12)!important}
+html body .bottom-nav .nav-item{font-size:12px!important;color:var(--cv-muted)!important;min-height:52px}
+html body .bottom-nav .nav-item.active{color:var(--cv-accent)!important;background:#e2eeec!important}
+html body .bottom-nav .nav-icon{color:inherit!important}
+html body .more-menu{background:var(--cv-surface)!important;border:1px solid var(--cv-line)!important;box-shadow:0 10px 28px rgba(29,35,39,.18)!important}
+html body .more-menu button{color:var(--cv-fg)!important;min-height:44px;font-size:15px!important}
+html body .more-menu button:hover{background:var(--cv-bg)!important}
+/* Progreso, cobertura fotográfica, odds */
+html body .progress-track{background:#e6e2d9!important}html body .progress-fill{background:var(--cv-accent)!important}
+html body .progress-meta,html body .progress-meta *{color:var(--cv-muted)!important;font-size:12px!important}
+html body .photo-coverage-item{background:var(--cv-bg)!important;border:1px solid var(--cv-line)!important;color:var(--cv-fg)!important}
+html body .photo-coverage-item strong{color:var(--cv-fg)!important}
+html body .photo-coverage-item span{color:var(--cv-muted)!important;font-size:12px!important}
+html body .photo-coverage-item.active{background:#e2eeec!important;border-color:var(--cv-accent)!important}
+html body .odds-matrix th,html body .odds-matrix thead th{background:#ece9e2!important;color:var(--cv-fg)!important}
+html body .odds-matrix td{background:var(--cv-surface)!important;color:var(--cv-fg)!important;border-color:var(--cv-line)!important}
+html body .odds-matrix tbody td:first-child{background:#f6f4ef!important;color:var(--cv-fg)!important}
+/* Ficha de carta (modal) */
+html body .modalbox{background:var(--cv-bg)!important;color:var(--cv-fg)!important;border:1px solid var(--cv-line)!important;border-radius:12px!important}
+html body #modalMeta{background:var(--cv-surface)!important;color:var(--cv-fg)!important;border:1px solid var(--cv-line)!important}
+html body .modalbox .source{color:var(--cv-muted)!important}
+/* Objetivos táctiles */
+html body .cv-more-btn{min-height:44px}
+html body .cv-btn{min-height:44px}
+html body #gradingView .pricefields>label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:44px}
+html body input[type=checkbox]{width:20px;height:20px;accent-color:var(--cv-accent)}
+html body #oddsView .odds-matrix thead th,html body #oddsView .odds-matrix tbody td:first-child,html body #oddsView .odds-empty,html body #radarList .empty,html body #favView .empty{color:var(--cv-fg)!important}
+html body .cv-done{min-height:44px}
+html body #playerProfit small{font-size:12px!important;color:var(--cv-muted)!important}
+html body #photoCoverage .photo-coverage-item{background:var(--cv-bg)!important;border:1px solid var(--cv-line)!important;color:var(--cv-fg)!important}
+html body #photoCoverage .photo-coverage-item strong,html body #photoCoverage .photo-coverage-item b{color:var(--cv-fg)!important}
+html body #photoCoverage .photo-coverage-item span,html body #photoCoverage .photo-coverage-item small{color:var(--cv-muted)!important;font-size:12px!important}
+html body #photoCoverage .photo-coverage-item.active{background:#e2eeec!important;border-color:var(--cv-accent)!important}

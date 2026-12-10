@@ -150,6 +150,8 @@ const ids = page => page.evaluate(() => globalInventoryRecords().map(r => r.coll
       await page.locator('#cards .cv-ctile-main').nth(1).click();
       check('En modo selección, tocar selecciona en vez de abrir', await page.evaluate(() => bulkSelected.size === 1 && !document.getElementById('modal').classList.contains('show')));
       check('La barra de selección aparece en modo selección', await page.locator('#bulkCatalogToolbar').isVisible());
+      const nav = await page.evaluate(() => [...document.querySelectorAll('.bottom-nav .nav-item')].map(n => [parseFloat(getComputedStyle(n).fontSize), n.getBoundingClientRect().height]));
+      check('Navegación legible y táctil (≥12px, ≥44px)', nav.every(([f, h]) => f >= 12 && h >= 44), JSON.stringify(nav));
       check('Sin errores JavaScript (catálogo)', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
