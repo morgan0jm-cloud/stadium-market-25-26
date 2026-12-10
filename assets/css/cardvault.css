@@ -1150,3 +1150,17 @@ html body .cv-card-info #modalMeta{display:block;background:none!important;borde
 .cv-tabpanel[hidden]{display:none!important}
 .cv-tabpanel>details.cv-details{margin:0 0 8px}
 html body #cardActionFeedback:empty{display:none}
+
+/* ===== Mercado y Radar: «Filtros (n)» y estados vacíos con acción ===== */
+html body #marketView .market-toolbar.cv-filters{display:block!important;background:none!important;border:0!important;padding:0!important;margin:12px 0 6px!important;box-shadow:none!important}
+#marketView .cv-filters-top{display:flex;gap:8px}
+#marketView #marketSearch{flex:1;min-width:0;width:auto!important}
+#marketView .cv-toggle{min-height:44px}
+#marketView .cv-toggle.has-filters[aria-expanded="false"]{background:#e2eeec}
+.cv-filters-panel{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px;border:1px solid var(--cv-line);background:var(--cv-surface);border-radius:8px;margin-top:8px}
+.cv-filters-panel[hidden]{display:none}
+.cv-filters-panel .cv-ctl select{width:100%}
+.cv-empty{border:1px dashed var(--cv-line);background:var(--cv-surface);border-radius:10px;padding:16px;text-align:center;color:var(--cv-fg)}
+.cv-empty p{margin:0 0 12px;color:var(--cv-fg);line-height:1.45}
+.cv-empty .cv-btn{min-height:44px;padding:10px 16px}
+#radarSummary[hidden]{display:none!important}

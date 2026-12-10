@@ -161,6 +161,23 @@ const ids = page => page.evaluate(() => globalInventoryRecords().map(r => r.coll
       await ctx.close();
     }
 
+    // Mercado y Radar: «Filtros (n)» y estados vacíos con acción
+    {
+      const ctx = await newContext(browser);
+      const { page, errors } = await openSeeded(ctx, seedStore(base, L));
+      await page.evaluate(() => setActiveView('market'));
+      await page.locator('#mkFiltersToggle').click();
+      await page.selectOption('#marketType', 'listing');
+      check('Mercado: «Filtros (n)» cuenta los filtros', (await page.locator('#mkFiltersToggle').innerText()) === 'Filtros (1)');
+      check('Mercado: sin ventas se muestra un mensaje en vez de cifras a cero', await page.locator('#salesDashboard .cv-empty').count() === 1 && await page.locator('#salesDashboard .stat').count() === 0);
+      await page.evaluate(() => setActiveView('radar'));
+      check('Radar vacío: mensaje con acción y sin cajas a cero', await page.locator('#radarList [data-cv-goto="cards"]').count() === 1 && await page.locator('#radarSummary').isHidden());
+      await page.locator('#radarList [data-cv-goto="cards"]').click();
+      check('La acción del radar lleva al catálogo', await page.evaluate(() => !document.getElementById('cardView').classList.contains('hide')));
+      check('Sin errores JavaScript (Mercado y Radar)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
     // Estilo Siesta: aviso de copia pendiente, «Filtros (n)» y filtros recordados al volver
     {
       const ctx = await newContext(browser);
