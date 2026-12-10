@@ -90,6 +90,13 @@
  // Pide al navegador que no borre el almacenamiento local por falta de espacio (sin coste ni permisos especiales).
  try{navigator.storage?.persist?.().then(granted=>{window.cardVaultStoragePersisted=!!granted}).catch(()=>{})}catch(e){}
 
- window.CardVaultSafety={snapshot,listSnapshots,downloadSnapshot,renderRecoveryList,backupPayload,DATA_KEYS};
+ // Copia de seguridad pendiente: compara el inventario actual con el de la última copia (archivo o nube).
+ const BACKUP_KEY='cardvault_last_backup_v1';
+ function inventoryFingerprint(){const raw=readRaw();return hasInventory(raw)?String((raw[STATE_KEY]||'')+'\u0001'+(raw.sc_collection_items||'')).length+':'+hash((raw[STATE_KEY]||'')+(raw.sc_collection_items||'')):''}
+ function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+ function markBackup(kind){try{localStorage.setItem(BACKUP_KEY,JSON.stringify({at:new Date().toISOString(),kind:String(kind||''),fp:inventoryFingerprint()}))}catch(e){}}
+ function backupStatus(){const fp=inventoryFingerprint();if(!fp)return {needed:false};let last=null;try{last=JSON.parse(localStorage.getItem(BACKUP_KEY)||'null')}catch(e){}return {needed:!last||last.fp!==fp,last}}
+ function storageWritable(){try{const k='cardvault_write_test';localStorage.setItem(k,'1');localStorage.removeItem(k);return true}catch(e){return false}}
+ window.CardVaultSafety={snapshot,listSnapshots,downloadSnapshot,renderRecoveryList,backupPayload,DATA_KEYS,markBackup,backupStatus,storageWritable};
  window.cardVaultBootSnapshot=snapshot('al abrir la app');
 })();

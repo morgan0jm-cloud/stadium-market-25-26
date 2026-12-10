@@ -109,6 +109,55 @@ const ids = page => page.evaluate(() => globalInventoryRecords().map(r => r.coll
       await ctx.close();
     }
 
+    // Mi colección: ficha de copias y eliminación en otro producto sin cambiar de catálogo (sin conexión)
+    {
+      const ctx = await newContext(browser);
+      const { page, errors } = await openSeeded(ctx, seedStore(base, L));
+      await page.evaluate(() => setActiveView('collection'));
+      await page.waitForTimeout(300);
+      const tiles = await page.locator('#collectionList .cv-tile').count();
+      check('Mi colección muestra una ficha por carta y producto', tiles === 4, String(tiles));
+      const cols = await page.locator('#collectionList .cv-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+      check('Dos cartas por fila en móvil', cols === 2, String(cols));
+      await page.locator('#collectionList .cv-tile', { hasText: 'Test Siete' }).click();
+      check('Tocar una carta abre sus copias', await page.locator('#cvGroupSheet:not([hidden]) .cv-copy').count() === 1);
+      await page.locator('#cvGroupSheet [data-cv-delete]').click();
+      await page.waitForTimeout(300);
+      const after = await ids(page);
+      check('Eliminar copia de otro producto funciona sin conexión', !after.includes('ffff:t-b1') && after.length === 3, after.join(','));
+      check('El catálogo activo no cambia al eliminar', await page.evaluate(L => activeCollectionId === L, L));
+      check('La hoja se cierra al quedarse sin copias', await page.locator('#cvGroupSheet[hidden]').count() === 1);
+      await page.reload(); await page.waitForTimeout(800);
+      check('La eliminación persiste tras recargar', !(await ids(page)).includes('ffff:t-b1'));
+      check('Sin errores JavaScript (Mi colección)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // Estilo Siesta: aviso de copia pendiente, «Filtros (n)» y filtros recordados al volver
+    {
+      const ctx = await newContext(browser);
+      const { page, errors } = await openSeeded(ctx, seedStore(base, L));
+      await page.evaluate(() => setActiveView('collection'));
+      await page.waitForTimeout(300);
+      check('Aviso de copia pendiente visible con cambios sin copia', await page.locator('#cvBackupNag:not([hidden]) [data-cv-backup]').count() === 1);
+      await Promise.all([page.waitForEvent('download'), page.locator('#cvBackupNag [data-cv-backup]').click()]);
+      await page.waitForTimeout(200);
+      check('El aviso desaparece tras guardar la copia', await page.locator('#cvBackupNag[hidden]').count() === 1);
+      await page.evaluate(() => { collectionItems.push({ id: 't-nag', cardKey: 'Base|4|Test Cuatro', variant: 'Base', qty: 1, saleStatus: 'En colección' }); persist(); renderCollection(); });
+      check('El aviso vuelve tras un cambio nuevo', await page.locator('#cvBackupNag:not([hidden])').count() === 1);
+      await page.locator('#cvFiltersToggle').click();
+      check('«Filtros» despliega el panel', await page.evaluate(() => document.getElementById('collectionFilters').open));
+      await page.selectOption('#collectionCondition', 'Raw / sin graduar');
+      await page.selectOption('#collectionSort', 'name');
+      check('El botón muestra el número de filtros activos', (await page.locator('#cvFiltersToggle').innerText()).includes('(1)'));
+      await page.reload(); await page.waitForTimeout(900);
+      await page.evaluate(() => setActiveView('collection'));
+      const kept = await page.evaluate(() => [document.getElementById('collectionCondition').value, document.getElementById('collectionSort').value]);
+      check('Filtros y orden se recuerdan al volver', kept[0] === 'Raw / sin graduar' && kept[1] === 'name', kept.join(','));
+      check('Sin errores JavaScript (estilo Siesta)', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
     // 11. Exportar e importar backup (ida y vuelta) + punto de recuperación previo a importar
     {
       const ctx = await newContext(browser);
