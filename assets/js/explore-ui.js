@@ -45,10 +45,34 @@
       const col=colInfo(colId);
       return `<section class="cv-explore-group"><h3>${h(col.name)}${col.season?` <span class="source">${h(col.season)}</span>`:''}</h3>`+list.map(r=>{
         const k=cardKeyOf(r),q=ownedQty(colId,k);
-        return `<button type="button" class="cv-explore-row" data-col="${h(colId)}" data-key="${h(encodeURIComponent(k))}"><span class="cv-explore-code">${h(r.card_number)}</span><span class="cv-explore-main"><b>${h(r.player_name)}</b><small>${h(r.subset||'Base')}${r.team_name?' · '+h(r.team_name):''}${r.is_rookie?' · RC':''}${r.is_autograph?' · Auto':''}</small></span>${q?`<span class="cv-explore-owned" title="En tu colección">×${q}</span>`:''}</button>`;
+        return `<button type="button" class="cv-explore-row" data-col="${h(colId)}" data-key="${h(encodeURIComponent(k))}" data-id="${h(r.id)}"><span class="cv-explore-code">${h(r.card_number)}</span><span class="cv-explore-main"><b>${h(r.player_name)}</b><small>${h(r.subset||'Base')}${r.team_name?' · '+h(r.team_name):''}${r.is_rookie?' · RC':''}${r.is_autograph?' · Auto':''}</small></span>${q?`<span class="cv-explore-owned" title="En tu colección">×${q}</span>`:''}</button>`;
       }).join('')+'</section>';
     }).join('');
     body.querySelectorAll('.cv-explore-row').forEach(b=>b.onclick=()=>goTo(b.dataset.col,b.dataset.key));
+    attachThumbs(body,rows);
+  }
+  // Miniaturas: fotos de card_images de las cartas mostradas (la foto base tiene prioridad sobre la de un paralelo).
+  async function attachThumbs(body,rows){
+    const ids=[...new Set(rows.map(r=>r.id).filter(Boolean))];
+    if(!ids.length)return;
+    const headers={apikey:SUPABASE_PUBLISHABLE_KEY,'Accept-Profile':'stadium_market'};
+    const best=new Map();
+    const batches=[];for(let i=0;i<ids.length;i+=80)batches.push(ids.slice(i,i+80));
+    try{
+      for(let i=0;i<batches.length;i+=4){
+        const res=await Promise.all(batches.slice(i,i+4).map(b=>fetch(SUPABASE_URL+'/rest/v1/card_images?select=card_id,image_url,notes&verification_status=in.(official_preview,verified)&card_id=in.('+b.join(',')+')',{headers}).then(r=>r.ok?r.json():[])));
+        res.flat().forEach(x=>{const par=/Paralelo:/.test(x.notes||'');const cur=best.get(x.card_id);if(!cur||(cur.par&&!par))best.set(x.card_id,{url:x.image_url,par})});
+      }
+    }catch(e){return}
+    if(!body.isConnected)return;
+    body.querySelectorAll('.cv-explore-row').forEach(b=>{
+      const img=best.get(b.dataset.id);
+      if(!img||b.querySelector('.cv-explore-thumb'))return;
+      const el=document.createElement('img');el.className='cv-explore-thumb';el.alt='';el.loading='lazy';el.referrerPolicy='no-referrer';el.src=img.url;el.onerror=()=>el.remove();
+      b.insertBefore(el,b.firstChild);
+    });
+    const n=best.size,t=document.getElementById('cvExploreTitle');
+    if(n&&t&&!t.querySelector('.cv-photo-count'))t.insertAdjacentHTML('beforeend',` <span class="source cv-photo-count">· ${n} con foto</span>`);
   }
   async function run(filter,title,limit){
     const body=document.getElementById('cvExploreBody');
