@@ -50,6 +50,7 @@
     }).join('');
     body.querySelectorAll('.cv-explore-row').forEach(b=>b.onclick=()=>goTo(b.dataset.col,b.dataset.key));
     attachThumbs(body,rows);
+    attachPrices(body,rows);
   }
   // Miniaturas: fotos de card_images de las cartas mostradas (la foto base tiene prioridad sobre la de un paralelo).
   async function attachThumbs(body,rows){
@@ -120,6 +121,34 @@
   }
 
   window.cvOpenGlobalSearch=function(){const el=open();const input=el.querySelector('#cvExploreInput');input.value='';search('');setTimeout(()=>input.focus(),50)};
+  // Precio medio (Base, sin graduar): ventas cerradas revisadas + las guardadas en este dispositivo. Nunca estimaciones ni anuncios.
+  async function attachPrices(body,rows){
+    const ids=[...new Set(rows.map(r=>r.id).filter(Boolean))];
+    if(!ids.length)return;
+    const headers={apikey:SUPABASE_PUBLISHABLE_KEY,'Accept-Profile':'stadium_market'};
+    const byCard=new Map(),push=(id,p,cur,n)=>{if(!(p>0))return;const a=byCard.get(id)||[];a.push({p,cur:cur||'EUR',n:Math.max(1,n||1)});byCard.set(id,a)};
+    const batches=[];for(let i=0;i<ids.length;i+=80)batches.push(ids.slice(i,i+80));
+    try{
+      for(let i=0;i<batches.length;i+=4){
+        const res=await Promise.all(batches.slice(i,i+4).map(b=>fetch(SUPABASE_URL+'/rest/v1/market_observations?select=card_id,variant,price,currency,sample_count,grader&observation_type=in.(sold_comp,sold_comp_summary)&verification_status=eq.reviewed&card_id=in.('+b.join(',')+')',{headers}).then(r=>r.ok?r.json():[])));
+        res.flat().forEach(x=>{if(String(x.grader||'').trim())return;if(String(x.variant||'Base').trim().toLowerCase()!=='base')return;push(x.card_id,Number(x.price),x.currency,Number(x.sample_count))});
+      }
+    }catch(e){}
+    const mine=typeof personalMarketRefs!=='undefined'&&Array.isArray(personalMarketRefs)?personalMarketRefs:[];
+    if(!body.isConnected)return;
+    let priced=0;
+    body.querySelectorAll('.cv-explore-row').forEach(b=>{
+      const k=decodeURIComponent(b.dataset.key);
+      mine.filter(r=>r.cardKey===k&&r.collectionId===b.dataset.col&&(r.observation_type==='sold_comp'||r.observation_type==='sold_comp_summary')&&String(r.variant||'Base').trim().toLowerCase()==='base').forEach(r=>push(b.dataset.id,Number(r.price),r.currency,Number(r.sample_count)));
+      const list=byCard.get(b.dataset.id);if(!list||b.querySelector('.cv-explore-price'))return;
+      const w={};list.forEach(x=>w[x.cur]=(w[x.cur]||0)+x.n);const cur=Object.keys(w).sort((a,c)=>w[c]-w[a])[0];
+      const use=list.filter(x=>x.cur===cur),n=use.reduce((m,x)=>m+x.n,0),mean=use.reduce((m,x)=>m+x.p*x.n,0)/n;
+      const el=document.createElement('span');el.className='cv-explore-price';el.textContent=mean.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(cur==='EUR'?'€':cur);el.title='Media de '+n+' venta(s) Base sin graduar';
+      const owned=b.querySelector('.cv-explore-owned');owned?b.insertBefore(el,owned):b.appendChild(el);priced++;
+    });
+    const t=document.getElementById('cvExploreTitle');
+    if(priced&&t&&!t.querySelector('.cv-price-count'))t.insertAdjacentHTML('beforeend',` <span class="source cv-price-count">· ${priced} con precio</span>`);
+  }
   window.cvOpenPlayer=function(name){
     const el=open();el.querySelector('#cvExploreInput').value='';
     seq++;

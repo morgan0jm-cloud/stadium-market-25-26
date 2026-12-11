@@ -1225,3 +1225,26 @@ html body #marketView .market-toolbar.cv-filters{display:block!important;backgro
 .cv-ph-chip:focus-visible,.cv-ph-add:focus-visible,.cv-ph-report:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .cv-vh{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 .cv-vh small{display:block;font-size:12px}
+.cv-explore-price{flex:0 0 auto;margin-left:auto;font-size:12px;font-weight:700;color:var(--green);white-space:nowrap}
+.cv-explore-price+.cv-explore-owned{margin-left:6px}
+.cv-radar-banner{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:9000;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#0f6e6e;color:#fff;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:560px;margin:0 auto}
+.cv-radar-banner span{flex:1}
+.cv-radar-banner .btn{background:#fff;color:#0f6e6e;border:0;padding:6px 12px}
+.cv-radar-x{background:transparent;border:0;color:#fff;font-size:16px;cursor:pointer;padding:4px 6px}
+.cv-radar-hits{margin:8px 0;padding:10px}
+.cv-radar-hit{display:block;width:100%;text-align:left;border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;padding:8px 10px;margin-top:6px;cursor:pointer}
+.cv-radar-hit small{display:block;color:var(--muted)}
+.cv-radar-banner .btn:focus-visible,.cv-radar-x:focus-visible,.cv-radar-hit:focus-visible{outline:2px solid #e8c879;outline-offset:2px}
+.cv-cmp-fab{position:fixed;right:14px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:8999;border:0;border-radius:999px;background:#0f6e6e;color:#fff;font-weight:700;padding:10px 14px;box-shadow:0 8px 20px rgba(0,0,0,.2);cursor:pointer}
+.cv-cmp{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.cv-cmp-box{background:var(--panel);color:var(--text);width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
+.cv-cmp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.cv-cmp-svg{display:block;width:100%;height:auto}
+.cv-cmp-tablewrap{overflow-x:auto;margin:8px 0}
+.cv-cmp-table{width:100%;border-collapse:collapse;font-size:13px}
+.cv-cmp-table th,.cv-cmp-table td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.cv-cmp-table th:first-child{text-align:left;white-space:normal}
+.cv-cmp-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.cv-cmp-rm{border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px}
+.cv-cmp-fab:focus-visible,.cv-cmp-rm:focus-visible{outline:2px solid #e8c879;outline-offset:2px}
+@media(min-width:700px){.cv-cmp{align-items:center}.cv-cmp-box{border-radius:16px}}

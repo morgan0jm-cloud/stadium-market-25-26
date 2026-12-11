@@ -44,7 +44,9 @@
     const pts=rows.filter(p=>p.currency===cur).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
     const report='<a class="cv-ph-report" target="_blank" rel="noopener noreferrer" href="'+esc(REPO_ISSUES+'?title='+encodeURIComponent('Error en carta: '+c.section+' · '+c.code+' · '+c.name)+'&body='+encodeURIComponent('Colección: '+((activeCollection()||{}).name||'')+'\nCarta: '+c.section+' · '+c.code+' · '+c.name+'\n\n¿Qué está mal? (nombre, número, variante, foto, precio…)\n\n'))+'">Reportar un error en esta carta</a>';
     const add='<button type="button" class="btn cv-ph-add">＋ Añadir una venta que hayas visto</button>';
-    if(!pts.length)return '<section class="cv-ph box" aria-label="Evolución de precio"><h4>Evolución de precio</h4><p class="source">Todavía no hay ventas cerradas registradas de esta carta. CardVault no inventa precios: solo usa ventas revisadas y las que tú añadas.</p><div class="cv-ph-actions">'+add+report+'</div></section>';
+    const inCmp=cmpList().some(x=>x.k===key(c)&&x.col===activeCollectionId);
+    const cmpBtn='<button type="button" class="btn cv-ph-cmp" aria-pressed="'+inCmp+'">'+(inCmp?'✓ En comparación':'⇄ Comparar')+'</button>';
+    if(!pts.length)return '<section class="cv-ph box" aria-label="Evolución de precio"><h4>Evolución de precio</h4><p class="source">Todavía no hay ventas cerradas registradas de esta carta. CardVault no inventa precios: solo usa ventas revisadas y las que tú añadas.</p><div class="cv-ph-actions">'+add+cmpBtn+report+'</div></section>';
     const total=pts.reduce((n,p)=>n+p.n,0),mean=pts.reduce((n,p)=>n+p.price*p.n,0)/total,last=pts[pts.length-1],age=daysSince(last.date);
     const chips=variants.length>1?'<div class="cv-ph-chips" role="group" aria-label="Variante">'+variants.map(x=>'<button type="button" class="cv-ph-chip" aria-pressed="'+(x===v)+'" data-variant="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>':'';
     const chart=pts.length>1?lineSVG(pts.map(p=>({date:p.date,v:p.price})),320,90,'Precio de '+c.name+' ('+v+') entre '+pts[0].date+' y '+last.date):'<p class="source">Solo hay una venta: hace falta al menos otra para dibujar la evolución.</p>';
@@ -52,7 +54,7 @@
       '<div class="cv-ph-kpis"><div><small>Última venta</small><b>'+money(last.price,cur)+'</b></div><div><small>Media</small><b>'+money(mean,cur)+'</b></div><div><small>Ventas</small><b>'+total+'</b></div></div>'+
       '<p class="cv-ph-age'+(age!==null&&age>STALE_DAYS?' cv-ph-stale':'')+'">Último dato '+ageText(age)+(last.date?' ('+esc(last.date)+')':'')+(age!==null&&age>STALE_DAYS?' · precio antiguo, compruébalo antes de comprar o vender':'')+'</p>'+
       chart+'<p class="source">Sin graduar. Ventas cerradas revisadas'+(pts.some(p=>p.mine)?' y tus referencias guardadas en este dispositivo':'')+'. Anuncios y estimaciones no cuentan.</p>'+
-      '<div class="cv-ph-actions">'+add+report+'</div></section>';
+      '<div class="cv-ph-actions">'+add+cmpBtn+report+'</div></section>';
   }
 
   function mountCard(c,variant){
@@ -62,6 +64,7 @@
     const host=panel.querySelector('.cv-ph');
     host.querySelectorAll('.cv-ph-chip').forEach(b=>b.onclick=()=>mountCard(c,b.dataset.variant));
     host.querySelector('.cv-ph-add').onclick=()=>goAddSale(c);
+    host.querySelector('.cv-ph-cmp').onclick=()=>{toggleCmp(c);mountCard(c,variant)};
   }
 
   function goAddSale(c){
@@ -82,6 +85,44 @@
       if(c)mountCard(c);
     };
   }
+
+  // ---- Comparar cartas (máx. 4, de la colección activa) ----
+  const CMP_KEY='cardvault_compare_v1',CMP_MAX=4,CMP_COLORS=['#0f6e6e','#965812','#5b4fb3','#b3261e'];
+  function cmpList(){try{const v=JSON.parse(localStorage.getItem(CMP_KEY)||'[]');return Array.isArray(v)?v.filter(x=>x&&x.k&&x.col):[]}catch{return []}}
+  function cmpSave(l){try{localStorage.setItem(CMP_KEY,JSON.stringify(l))}catch{}renderCmpFab()}
+  function toggleCmp(c){
+    const k=key(c),l=cmpList(),i=l.findIndex(x=>x.k===k&&x.col===activeCollectionId);
+    if(i>=0)l.splice(i,1);else{if(l.length>=CMP_MAX){alert('Puedes comparar hasta '+CMP_MAX+' cartas. Quita alguna primero.');return}l.push({k,col:activeCollectionId,name:c.code+' · '+c.name})}
+    cmpSave(l);
+  }
+  function renderCmpFab(){
+    const l=cmpList();let fab=document.getElementById('cvCmpFab');
+    if(!l.length){fab?.remove();return}
+    if(!fab){document.body.insertAdjacentHTML('beforeend','<button type="button" id="cvCmpFab" class="cv-cmp-fab"></button>');fab=document.getElementById('cvCmpFab');fab.onclick=openCmp}
+    fab.textContent='⇄ Comparar ('+l.length+')';
+  }
+  function openCmp(){
+    document.getElementById('cvCmp')?.remove();
+    const l=cmpList(),here=l.filter(x=>x.col===activeCollectionId),away=l.filter(x=>x.col!==activeCollectionId);
+    const series=here.map((x,i)=>{const c=cards.find(y=>key(y)===x.k);const pts=c?salePoints(c).filter(p=>p.variant==='Base'&&p.currency==='EUR').sort((a,b)=>String(a.date).localeCompare(String(b.date))):[];return {x,c,pts,color:CMP_COLORS[i%CMP_COLORS.length]}});
+    const all=series.flatMap(s=>s.pts);
+    let chart='<p class="source">Ninguna de estas cartas tiene aún ventas cerradas en euros para dibujar.</p>';
+    if(all.length){
+      const W=340,H=160,xs=all.map(p=>Date.parse(p.date)||0),ys=all.map(p=>p.price),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+      const px=t=>x1===x0?W/2:10+(t-x0)/(x1-x0)*(W-20),py=v=>y1===y0?H/2:H-10-(v-y0)/(y1-y0)*(H-20);
+      chart='<svg class="cv-cmp-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Comparación de precios">'+series.map(s=>{if(!s.pts.length)return '';const d=s.pts.map((p,i)=>(i?'L':'M')+px(Date.parse(p.date)||0).toFixed(1)+' '+py(p.price).toFixed(1)).join(' ');return (s.pts.length>1?'<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="2.5"/>':'')+s.pts.map(p=>'<circle cx="'+px(Date.parse(p.date)||0).toFixed(1)+'" cy="'+py(p.price).toFixed(1)+'" r="3.5" fill="'+s.color+'"/>').join('')}).join('')+'</svg><small class="source">'+esc(new Date(x0).toISOString().slice(0,10))+' → '+esc(new Date(x1).toISOString().slice(0,10))+' · '+money(y0)+' – '+money(y1)+'</small>';
+    }
+    const rows=series.map(s=>{const n=s.pts.reduce((m,p)=>m+p.n,0),mean=n?s.pts.reduce((m,p)=>m+p.price*p.n,0)/n:null,last=s.pts[s.pts.length-1];return '<tr><th scope="row"><span class="cv-cmp-dot" style="background:'+s.color+'"></span>'+esc(s.x.name)+'</th><td>'+(last?money(last.price):'—')+'</td><td>'+(mean!==null?money(mean):'—')+'</td><td>'+n+'</td><td>'+(last?esc(ageText(daysSince(last.date))):'—')+'</td><td><button type="button" class="cv-cmp-rm" data-k="'+esc(encodeURIComponent(s.x.k))+'" aria-label="Quitar '+esc(s.x.name)+'">✕</button></td></tr>'}).join('');
+    document.body.insertAdjacentHTML('beforeend','<div id="cvCmp" class="cv-cmp" role="dialog" aria-modal="true" aria-label="Comparar cartas"><div class="cv-cmp-box"><div class="cv-cmp-head"><b>Comparar cartas · Base sin graduar</b><button type="button" class="btn" data-close>Cerrar</button></div>'+(here.length?chart+'<div class="cv-cmp-tablewrap"><table class="cv-cmp-table"><thead><tr><th>Carta</th><th>Última</th><th>Media</th><th>Ventas</th><th>Dato</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="source">No hay cartas de esta colección en la comparación.</p>')+(away.length?'<p class="source">'+away.length+' carta(s) de otra colección: cambia a esa colección para verlas.</p>':'')+'<button type="button" class="btn" data-clear>Vaciar comparación</button></div></div>');
+    const box=document.getElementById('cvCmp');
+    box.querySelector('[data-close]').onclick=()=>box.remove();
+    box.onclick=e=>{if(e.target===box)box.remove()};
+    box.querySelector('[data-clear]').onclick=()=>{cmpSave([]);box.remove()};
+    box.querySelectorAll('.cv-cmp-rm').forEach(b=>b.onclick=()=>{const k=decodeURIComponent(b.dataset.k);cmpSave(cmpList().filter(x=>!(x.k===k&&x.col===activeCollectionId)));openCmp()});
+    box.querySelector('[data-close]').focus();
+  }
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('cvCmp')?.remove()});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',renderCmpFab);else renderCmpFab();
 
   // ---- Valor de la colección a lo largo del tiempo ----
   function readHistory(){try{const h=JSON.parse(localStorage.getItem(VALUE_KEY)||'{}');return h&&typeof h==='object'&&!Array.isArray(h)?h:{}}catch{return {}}}
@@ -113,5 +154,51 @@
     const baseRC=window.renderCollection;
     window.renderCollection=function(){const r=baseRC.apply(this,arguments);try{renderValueHistory()}catch(e){console.warn('CardVault: evolución del valor',e)}return r};
   }
-  window.cvPriceHistory={salePoints,snapshot,readHistory};
+  // ---- Radar: avisa si una venta reciente quedó en o por debajo de tu precio objetivo ----
+  function radarHits(){
+    if(typeof watch==='undefined'||!watch)return [];
+    const out=[];
+    for(const [k,w] of Object.entries(watch)){
+      const max=Number(w&&w.max)||0;if(!(max>0))continue;
+      const c=cards.find(x=>key(x)===k);if(!c)continue;
+      const pts=salePoints(c).filter(p=>p.variant==='Base'&&p.currency==='EUR').sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+      const last=pts[pts.length-1];if(!last)continue;
+      const age=daysSince(last.date);if(age!==null&&age>STALE_DAYS)continue;
+      if(last.price<=max)out.push({c,k,max,last});
+    }
+    return out;
+  }
+  function radarBoxHTML(hits){
+    return '<div class="cv-radar-hits box"><b>🔔 '+hits.length+' carta'+(hits.length>1?'s':'')+' de tu radar se vendi'+(hits.length>1?'eron':'ó')+' a tu precio objetivo o menos</b>'+hits.map(x=>'<button type="button" class="cv-radar-hit" data-key="'+esc(encodeURIComponent(x.k))+'"><span>'+esc(x.c.code+' · '+x.c.name)+'</span><small>Última venta '+money(x.last.price)+' ('+esc(x.last.date||'sin fecha')+') · objetivo '+money(x.max)+'</small></button>').join('')+'<small class="source">Solo ventas cerradas sin graduar de los últimos '+STALE_DAYS+' días. No es una oferta disponible: compruébalo en la tienda.</small></div>';
+  }
+  function wireHits(root){root.querySelectorAll('.cv-radar-hit').forEach(b=>b.onclick=()=>{document.getElementById('cvRadarBanner')?.remove();openCard(b.dataset.key);window.cardVaultShowCardTab?.('market')})}
+  if(typeof window.renderRadar==='function'){
+    const baseRR=window.renderRadar;
+    window.renderRadar=function(){const r=baseRR.apply(this,arguments);try{const list=document.getElementById('radarList');document.querySelector('.cv-radar-hits')?.remove();const hits=radarHits();if(list&&hits.length){list.insertAdjacentHTML('beforebegin',radarBoxHTML(hits));wireHits(list.parentNode)}}catch(e){console.warn('CardVault: aviso de radar',e)}return r};
+  }
+  function bannerOnce(){
+    const flag='cv:radar-banner:'+activeCollectionId;
+    if(sessionStorage.getItem(flag))return;
+    const hits=radarHits();if(!hits.length)return;
+    sessionStorage.setItem(flag,'1');
+    document.getElementById('cvRadarBanner')?.remove();
+    document.body.insertAdjacentHTML('beforeend','<div id="cvRadarBanner" class="cv-radar-banner" role="status"><span>🔔 '+hits.length+' carta'+(hits.length>1?'s':'')+' de tu radar a tu precio objetivo o menos</span><button type="button" class="btn" data-go>Ver</button><button type="button" class="cv-radar-x" aria-label="Cerrar aviso" data-x>✕</button></div>');
+    const el=document.getElementById('cvRadarBanner');
+    el.querySelector('[data-x]').onclick=()=>el.remove();
+    el.querySelector('[data-go]').onclick=()=>{el.remove();setActiveView('radar');document.querySelectorAll('.bottom-nav .nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view==='radar'));if(typeof renderRadar==='function')renderRadar()};
+  }
+  (function waitForPrices(tries){
+    if(typeof marketObservationMap!=='undefined'&&Object.keys(marketObservationMap).length){try{bannerOnce()}catch(e){}return}
+    if(tries>0)setTimeout(()=>waitForPrices(tries-1),1000);else try{bannerOnce()}catch(e){}
+  })(15);
+
+  // Backup: añade los días del archivo que no existan en este dispositivo (nunca borra ni pisa días locales).
+  function mergeHistory(src){
+    if(!src||typeof src!=='object'||Array.isArray(src))return 0;
+    const h=readHistory();let added=0;
+    for(const [d,v] of Object.entries(src)){if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||h[d]||!v||!(Number(v.value)>0))continue;h[d]={value:Number(v.value),cost:Number(v.cost)||0,copies:Number(v.copies)||0,valued:Number(v.valued)||0};added++}
+    if(added){const days=Object.keys(h).sort();while(days.length>400)delete h[days.shift()];try{localStorage.setItem(VALUE_KEY,JSON.stringify(h))}catch{}}
+    return added;
+  }
+  window.cvPriceHistory={salePoints,snapshot,readHistory,mergeHistory,radarHits,cmpList,openCmp};
 })();
