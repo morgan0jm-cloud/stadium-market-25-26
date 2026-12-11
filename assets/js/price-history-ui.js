@@ -99,7 +99,7 @@
     const l=cmpList();let fab=document.getElementById('cvCmpFab');
     if(!l.length){fab?.remove();return}
     if(!fab){document.body.insertAdjacentHTML('beforeend','<button type="button" id="cvCmpFab" class="cv-cmp-fab"></button>');fab=document.getElementById('cvCmpFab');fab.onclick=openCmp}
-    fab.textContent='⇄ Comparar ('+l.length+')';
+    fab.textContent='⇄ '+l.length;fab.setAttribute('aria-label','Comparar '+l.length+(l.length===1?' carta':' cartas'));fab.title='Comparar cartas';
   }
   function openCmp(){
     document.getElementById('cvCmp')?.remove();
@@ -150,9 +150,37 @@
       :'<small>Primer registro: '+esc(last.date)+' · '+money(last.v)+'. CardVault guarda una foto del valor cada día que abres tu colección; con dos días ya verás la evolución.</small>';
     summary.insertAdjacentHTML('afterend','<div id="cvValueHistory" class="cv-vh"><b>Evolución del valor</b>'+body+'<small class="source">Calculado con el valor de mercado que has puesto a cada copia. Se guarda solo en este dispositivo.</small></div>');
   }
+  // ---- Panel de resumen (Mi colección) ----
+  function renderPanel(){
+    const anchor=document.getElementById('cvValueHistory')||document.getElementById('collectionSummary');if(!anchor)return;
+    document.getElementById('cvPanel')?.remove();
+    const recs=(typeof globalInventoryRecords==='function'?globalInventoryRecords():[]).filter(x=>x.saleStatus!=='Vendida'&&Number(x.qty||0)>0);
+    if(!recs.length)return;
+    const t=totals(),h=readHistory(),days=Object.keys(h).sort(),today=days[days.length-1];
+    const weekAgo=new Date(Date.now()-7*86400000).toISOString().slice(0,10),ref=days.filter(d=>d<=weekAgo).pop()||days[0];
+    const delta=today&&ref&&ref!==today?h[today].value-h[ref].value:null;
+    const unvalued=recs.filter(x=>!(Number(x.marketValue||0)>0)).reduce((n,x)=>n+Number(x.qty||0),0);
+    const hits=radarHits().length;
+    // Últimas ventas de tus cartas (colección activa: es la que tiene sus ventas cargadas).
+    const ownedKeys=new Set(recs.filter(x=>x.collectionId===activeCollectionId).map(x=>x.cardKey));
+    const recent=[];ownedKeys.forEach(k=>{const c=cards.find(x=>key(x)===k);if(!c)return;salePoints(c).forEach(p=>recent.push({c,p}))});
+    recent.sort((a,b)=>String(b.p.date).localeCompare(String(a.p.date)));
+    const tile=(label,val,sub,attr)=>'<'+(attr?'button type="button" '+attr:'div')+' class="cv-panel-tile"><small>'+label+'</small><b>'+val+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</'+(attr?'button':'div')+'>';
+    const html='<section id="cvPanel" class="cv-panel" aria-label="Resumen"><div class="cv-panel-tiles">'+
+      tile('Valor',t.value>0?money(t.value):'—',delta===null?'sin histórico aún':(delta>=0?'+':'')+money(delta)+' en 7 días')+
+      tile('Sin valorar',unvalued,unvalued?'Valorar con medias ›':'todo valorado',unvalued?'data-panel="fill"':'')+
+      tile('Radar',hits,hits?'a tu precio objetivo ›':'sin avisos',hits?'data-panel="radar"':'')+
+      '</div>'+(recent.length?'<div class="cv-panel-recent"><b>Últimas ventas de tus cartas</b>'+recent.slice(0,5).map(x=>'<button type="button" class="cv-panel-sale" data-key="'+esc(encodeURIComponent(key(x.c)))+'"><span>'+esc(x.c.code+' · '+x.c.name)+(x.p.variant!=='Base'?' · '+esc(x.p.variant):'')+'</span><b>'+money(x.p.price,x.p.currency)+'</b><small>'+esc(x.p.date||'sin fecha')+(x.p.mine?' · tu referencia':'')+'</small></button>').join('')+'<small class="source">Colección activa · ventas cerradas sin graduar.</small></div>':'')+'</section>';
+    anchor.insertAdjacentHTML('afterend',html);
+    const el=document.getElementById('cvPanel');
+    el.querySelector('[data-panel="fill"]')?.addEventListener('click',()=>{setActiveView('pricefinder');document.querySelectorAll('.bottom-nav .nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view==='pricefinder'));if(typeof priceFinderScopeFill==='function')priceFinderScopeFill();const sc=document.getElementById('priceFinderScope');if(sc){sc.value='__mine__';sc.dispatchEvent(new Event('change'))}});
+    el.querySelector('[data-panel="radar"]')?.addEventListener('click',()=>{setActiveView('radar');document.querySelectorAll('.bottom-nav .nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view==='radar'));if(typeof renderRadar==='function')renderRadar()});
+    el.querySelectorAll('.cv-panel-sale').forEach(b=>b.onclick=()=>{openCard(b.dataset.key);window.cardVaultShowCardTab?.('market')});
+  }
+
   if(typeof window.renderCollection==='function'){
     const baseRC=window.renderCollection;
-    window.renderCollection=function(){const r=baseRC.apply(this,arguments);try{renderValueHistory()}catch(e){console.warn('CardVault: evolución del valor',e)}return r};
+    window.renderCollection=function(){const r=baseRC.apply(this,arguments);try{renderValueHistory()}catch(e){console.warn('CardVault: evolución del valor',e)}try{renderPanel()}catch(e){console.warn('CardVault: panel',e)}return r};
   }
   // ---- Radar: avisa si una venta reciente quedó en o por debajo de tu precio objetivo ----
   function radarHits(){

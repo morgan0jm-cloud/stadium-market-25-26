@@ -12,7 +12,8 @@ function check(name, ok, detail = '') { results.push(ok); console.log((ok ? 'OK 
 
 const cardsRows = [
   { id: 't1', collection_id: L, card_number: '1', player_name: 'Bukayo Saka', team_name: 'Test FC', subset: 'Base' },
-  { id: 't2', collection_id: L, card_number: '2', player_name: 'Malik Tillman', team_name: 'Test FC', subset: 'Base' }
+  { id: 't2', collection_id: L, card_number: '2', player_name: 'Malik Tillman', team_name: 'Test FC', subset: 'Base' },
+  { id: 't3', collection_id: L, card_number: '3', player_name: "Jun'ai Byfield", team_name: 'Test FC', subset: 'Base' }
 ];
 const obs = [
   { card_id: 't1', variant: 'Base', price: 10, currency: 'EUR', sample_count: 3, observation_type: 'sold_comp_summary', verification_status: 'reviewed', match_level: 'exact', sale_date: day(120) },
@@ -22,9 +23,11 @@ const obs = [
   { card_id: 't1', variant: 'Base', price: 300, currency: 'EUR', sample_count: 1, observation_type: 'sold_comp', verification_status: 'reviewed', grader: 'PSA', grade: '10', sale_date: day(25) },
   { card_id: 't1', variant: 'Gold', price: 80, currency: 'EUR', sample_count: 1, observation_type: 'sold_comp', verification_status: 'reviewed', sale_date: day(90) }
 ];
+const item2 = { id: 't-ci2', cardKey: 'Base|1|Bukayo Saka', variant: 'Base', qty: 1, condition: 'Raw / sin graduar', unitCost: 3, marketValue: 0, saleStatus: 'En colección', notes: 'TEST' };
+const item3 = { id: 't-ci3', cardKey: 'Base|1|Bukayo Saka', variant: 'Base', qty: 1, condition: 'PSA 10', unitCost: 3, marketValue: 0, saleStatus: 'En colección', notes: 'TEST' };
 const item = { id: 't-ci1', cardKey: 'Base|1|Bukayo Saka', variant: 'Base', qty: 2, condition: 'Raw / sin graduar', unitCost: 5, marketValue: 21, saleStatus: 'En colección', notes: 'TEST' };
 const watch = { 'Base|1|Bukayo Saka': { max: 13, offer: 0 } };
-const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: [item] } };
+const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: [item, item2, item3] } };
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
@@ -36,7 +39,7 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
       const u = decodeURIComponent(route.request().url());
       if (u.includes('/collections?')) return route.fulfill({ json: [{ id: L, name: 'Test Collection', season: '2025/26' }] });
       if (u.includes('/market_observations?')) return route.fulfill({ json: u.includes('verification_status=eq.reviewed') ? obs.filter(o => o.verification_status === 'reviewed' && /sold_comp/.test(o.observation_type)) : obs });
-      if (u.includes('/cards?')) return route.fulfill({ json: cardsRows });
+      if (u.includes('/cards?')) { const m = u.match(/player_name=eq\.([^&]+)/); return route.fulfill({ json: m ? cardsRows.filter(r => r.player_name === m[1]) : cardsRows }); }
       return route.fulfill({ json: [] });
     });
     const page = await ctx.newPage();
@@ -47,9 +50,9 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
       localStorage.clear();
       localStorage.setItem('sc_multi_collection_state_v1', JSON.stringify(store));
       localStorage.setItem('sc_active_collection_id', L);
-      localStorage.setItem('sc_collection_items', JSON.stringify([item]));
+      localStorage.setItem('sc_collection_items', JSON.stringify(store[L].collectionItems));
       localStorage.setItem('sc_watch', JSON.stringify(store[L].watch));
-      localStorage.setItem('cardvault_personal_market_refs', JSON.stringify([{ id: 'r1', cardKey: 'Base|1|Bukayo Saka', collectionId: L, variant: 'Base', observation_type: 'sold_comp', price: 12, currency: 'EUR', sale_date: d, sample_count: 1, source_name: 'TEST' }, { id: 'r2', cardKey: 'Base|1|Bukayo Saka', collectionId: L, variant: 'Base', observation_type: 'estimate', price: 777, currency: 'EUR', sale_date: d, sample_count: 1 }]));
+      localStorage.setItem('cardvault_personal_market_refs', JSON.stringify([{ id: 'r1', cardKey: 'Base|1|Bukayo Saka', collectionId: L, variant: 'Base', observation_type: 'sold_comp', price: 12, currency: 'EUR', sale_date: d, sample_count: 1, source_name: 'TEST' }, { id: 'r3', cardKey: "Base|3|Jun'ai Byfield", collectionId: L, variant: 'Base', observation_type: 'sold_comp', price: 4, currency: 'EUR', sale_date: d, sample_count: 1, source_name: 'TEST' }, { id: 'r2', cardKey: 'Base|1|Bukayo Saka', collectionId: L, variant: 'Base', observation_type: 'estimate', price: 777, currency: 'EUR', sale_date: d, sample_count: 1 }]));
       localStorage.setItem('cardvault_value_history_v1', JSON.stringify({ '2000-01-01': { value: 30, cost: 10, copies: 2, valued: 2 } }));
     }, { store, L, item, d: day(10) });
     await page.goto(BASE);
@@ -104,6 +107,17 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
     await page.evaluate(() => { setActiveView('collection'); renderCollection(); });
     const vh = await page.locator('#cvValueHistory').innerText();
     check('Colección: evolución del valor 30 → 42 €', /30,00 €.*42,00 €.*\+12,00 €/s.test(vh), vh.replace(/\n/g, ' | ').slice(0, 160));
+    if (process.env.SHOT_DIR) await page.locator('#cvPanel').screenshot({ path: process.env.SHOT_DIR + '/panel.png' }).catch(() => {});
+    const panel = await page.locator('#cvPanel').innerText().catch(() => '');
+    check('Panel: valor, cambio, sin valorar y radar', /Valor\s+42,00 €/.test(panel) && /\+12,00 € en 7 días/.test(panel) && /Sin valorar\s+2/.test(panel) && /Radar\s+1/.test(panel), panel.replace(/\n/g, ' | ').slice(0, 200));
+    check('Panel: últimas ventas de tus cartas (la más reciente primero)', /Últimas ventas de tus cartas\s+1 · Bukayo Saka\s+12,00 €/.test(panel));
+    await page.locator('#cvPanel [data-panel="fill"]').click();
+    const nav = await page.evaluate(() => ({ view: activeView, scope: document.getElementById('priceFinderScope').value }));
+    check('Panel: «Valorar con medias» abre Precios › Mi colección', nav.view === 'pricefinder' && nav.scope === '__mine__', JSON.stringify(nav));
+    await page.evaluate(() => { setActiveView('cards'); document.getElementById('catalogSort').value = 'price'; render(); });
+    const order = await page.evaluate(() => { const t = document.getElementById('cardView').innerText; return [t.indexOf('Bukayo Saka'), t.indexOf('Byfield'), t.indexOf('Malik Tillman')]; });
+    check('Catálogo: «Con precio primero»', order[0] >= 0 && order[0] < order[1] && order[1] < order[2], JSON.stringify(order));
+    await page.evaluate(() => { setActiveView('collection'); renderCollection(); });
     const hist = await page.evaluate(() => JSON.parse(localStorage.getItem('cardvault_value_history_v1')));
     check('Colección: foto de hoy guardada', !!hist[new Date().toISOString().slice(0, 10)] && hist['2000-01-01'].value === 30);
     const dl = page.waitForEvent('download');
@@ -117,8 +131,8 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
     await page.selectOption('#priceFinderScope', '__mine__');
     await page.waitForFunction(() => /con precio/.test(document.getElementById('priceFinderSuggestions').innerText), null, { timeout: 8000 }).catch(() => {});
     const mineTxt = await page.locator('#priceFinderSuggestions').innerText();
-    check('Precios › Mi colección: lista tus cartas con precio y valor estimado', /1 carta\(s\) de tu colección · 1 con precio/.test(mineTxt) && /22,00\s€/.test(mineTxt) && /Tienes ×2/.test(mineTxt) && /Media 11,00\s€/.test(mineTxt) && !/Malik/.test(mineTxt), mineTxt.replace(/\n/g, ' | ').slice(0, 220));
-    await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/mine.png' : '/dev/null' }).catch(() => {});
+    check('Precios › Mi colección: lista tus cartas con precio y valor estimado', /1 carta\(s\) de tu colección · 1 con precio/.test(mineTxt) && /33,00\s€/.test(mineTxt) && /Tienes ×4/.test(mineTxt) && /Media 11,00\s€/.test(mineTxt) && !/Malik/.test(mineTxt), mineTxt.replace(/\n/g, ' | ').slice(0, 220));
+    if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/mine.png' }).catch(() => {});
     await page.locator('.price-finder-suggestion').first().click();
     await page.waitForTimeout(300);
     check('Precios › Mi colección: elegir una carta la selecciona', /Bukayo Saka/.test(await page.locator('#priceFinderSelected').innerText()));
@@ -127,6 +141,15 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
     check('Precios › Mi colección: filtra por texto', /Ninguna carta de tu colección/.test(await page.locator('#priceFinderSuggestions').innerText()));
     check('Precios: las colecciones siguen en el selector', await page.locator('#priceFinderScope option').count() >= 3);
     check('Inventario intacto', inventoryBefore === await page.evaluate(() => localStorage.getItem('sc_collection_items')));
+    await page.evaluate(() => { document.getElementById('priceFinderSearch').value = ''; priceFinderSuggest(); });
+    await page.waitForSelector('.price-finder-fill', { timeout: 8000 }).catch(() => {});
+    const fillTxt = await page.locator('.price-finder-fill').innerText().catch(() => '');
+    check('Valorar con la media: solo la copia Base sin graduar y sin valor', /en 1 copia sin valorar/.test(fillTxt), fillTxt);
+    page.once('dialog', d => d.accept());
+    await page.locator('.price-finder-fill').click();
+    await page.waitForTimeout(500);
+    const after = await page.evaluate(() => globalInventoryRecords().map(x => x.id + ':' + x.marketValue).sort().join(','));
+    check('Valorar con la media: no pisa valores ni toca graduadas', after === 't-ci1:21,t-ci2:11,t-ci3:0', after);
     check('Sin errores JavaScript', errors.length === 0, errors.join(' | '));
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;

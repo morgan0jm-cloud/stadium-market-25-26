@@ -282,7 +282,7 @@ async function startCardmarketImageScan(){
 }
 function stopCardmarketImageScan(){cardmarketImageScanStop=true;cardmarketImageScanStatus='Deteniendo la búsqueda después de la carta actual…';renderPhotoCoverage()}
 function renderChecklistProgress(){const owned=new Set(collectionItems.filter(x=>Number(x.qty||0)>0&&x.saleStatus!=='Vendida').map(x=>x.cardKey));const total=cards.length,have=cards.filter(c=>owned.has(key(c))).length,missing=Math.max(0,total-have),pct=total?have/total*100:0;const el=document.getElementById('checklistProgress');if(el)el.innerHTML=`<div class="progress-head"><b>Progreso de colección</b><strong>${pct.toFixed(1).replace('.',',')}%</strong></div><div class="progress-track"><div class="progress-fill" style="width:${pct.toFixed(2)}%"></div></div><div class="progress-meta"><span>${have} de ${total} cartas registradas</span><span>${missing} pendientes</span></div>`}
-function render(){let arr=filtered();const sort=document.getElementById('catalogSort')?.value||'checklist';if(sort==='checklist')arr=checklistOrder(arr);else{const checklistIdx=new Map(checklistOrder(arr).map((c,i)=>[key(c),i]));const owned=new Set(collectionItems.filter(x=>Number(x.qty||0)>0&&x.saleStatus!=='Vendida').map(x=>x.cardKey));arr=arr.slice().sort((a,b)=>{if(sort==='name')return String(a.name||'').localeCompare(String(b.name||''),'es',{sensitivity:'base'});if(sort==='team')return String(a.team||'').localeCompare(String(b.team||''),'es',{sensitivity:'base'})||String(a.name||'').localeCompare(String(b.name||''),'es',{sensitivity:'base'});if(sort==='code')return String(a.code||'').localeCompare(String(b.code||''),'es',{numeric:true,sensitivity:'base'});if(sort==='rookie')return Number(!!b.rookie)-Number(!!a.rookie)||String(a.code||'').localeCompare(String(b.code||''),'es',{numeric:true});if(sort==='photo')return Number(!!cardImage(b))-Number(!!cardImage(a))||checklistIdx.get(key(a))-checklistIdx.get(key(b));if(sort==='owned')return Number(owned.has(key(b)))-Number(owned.has(key(a)))||String(a.code||'').localeCompare(String(b.code||''),'es',{numeric:true});return 0})}const pages=Math.max(1,Math.ceil(arr.length/pageSize));page=Math.min(page,pages-1);const visible=(page+1)*pageSize;cardsDiv.innerHTML=arr.slice(0,visible).map(cardHTML).join('')||'<div class="empty">No hay resultados</div>';renderActiveCatalogFilters();renderBulkToolbar(arr);renderChecklistProgress();renderPhotoCoverage();pagination.innerHTML=`<span style="text-align:center">Mostrando ${Math.min(visible,arr.length)} de ${arr.length} cartas</span>${page<pages-1?`<button type="button" class="btn" onclick="page++;render()">Cargar ${Math.min(pageSize,arr.length-visible)} más</button>`:''}`}
+function render(){let arr=filtered();const sort=document.getElementById('catalogSort')?.value||'checklist';if(sort==='checklist')arr=checklistOrder(arr);else{const checklistIdx=new Map(checklistOrder(arr).map((c,i)=>[key(c),i]));const owned=new Set(collectionItems.filter(x=>Number(x.qty||0)>0&&x.saleStatus!=='Vendida').map(x=>x.cardKey));arr=arr.slice().sort((a,b)=>{if(sort==='name')return String(a.name||'').localeCompare(String(b.name||''),'es',{sensitivity:'base'});if(sort==='team')return String(a.team||'').localeCompare(String(b.team||''),'es',{sensitivity:'base'})||String(a.name||'').localeCompare(String(b.name||''),'es',{sensitivity:'base'});if(sort==='code')return String(a.code||'').localeCompare(String(b.code||''),'es',{numeric:true,sensitivity:'base'});if(sort==='rookie')return Number(!!b.rookie)-Number(!!a.rookie)||String(a.code||'').localeCompare(String(b.code||''),'es',{numeric:true});if(sort==='photo')return Number(!!cardImage(b))-Number(!!cardImage(a))||checklistIdx.get(key(a))-checklistIdx.get(key(b));if(sort==='price'){const ha=window.cvPriceHistory?window.cvPriceHistory.salePoints(a).length:0,hb=window.cvPriceHistory?window.cvPriceHistory.salePoints(b).length:0;return Number(hb>0)-Number(ha>0)||hb-ha||checklistIdx.get(key(a))-checklistIdx.get(key(b))}if(sort==='owned')return Number(owned.has(key(b)))-Number(owned.has(key(a)))||String(a.code||'').localeCompare(String(b.code||''),'es',{numeric:true});return 0})}const pages=Math.max(1,Math.ceil(arr.length/pageSize));page=Math.min(page,pages-1);const visible=(page+1)*pageSize;cardsDiv.innerHTML=arr.slice(0,visible).map(cardHTML).join('')||'<div class="empty">No hay resultados</div>';renderActiveCatalogFilters();renderBulkToolbar(arr);renderChecklistProgress();renderPhotoCoverage();pagination.innerHTML=`<span style="text-align:center">Mostrando ${Math.min(visible,arr.length)} de ${arr.length} cartas</span>${page<pages-1?`<button type="button" class="btn" onclick="page++;render()">Cargar ${Math.min(pageSize,arr.length-visible)} más</button>`:''}`}
 const cardsDiv=document.getElementById('cards'),pagination=document.getElementById('pagination');search.oninput=()=>{page=0;render()};document.getElementById('cardNumberSearch')?.addEventListener('input',()=>{page=0;render()});section.onchange=team.onchange=()=>{page=0;render()};document.getElementById('cardTypeFilter')?.addEventListener('change',()=>{page=0;render()});document.getElementById('imageFilter').onchange=()=>{page=0;render()};document.getElementById('catalogStatusFilter').onchange=()=>{page=0;render()};document.getElementById('catalogSort').onchange=()=>{page=0;render()};
 function toggleBulkCard(enc,checked){const k=decodeURIComponent(enc);if(checked)bulkSelected.add(k);else bulkSelected.delete(k);renderBulkToolbar(filtered());}
 function renderBulkToolbar(arr){let el=document.getElementById('bulkCatalogToolbar');if(!el){el=document.createElement('div');el.id='bulkCatalogToolbar';el.className='bulk-catalog-toolbar';const target=document.querySelector('.catalog-toolbar');target?.insertAdjacentElement('afterend',el)}if(!el)return;const valid=arr.filter(c=>bulkSelected.has(key(c))).length;el.innerHTML='<div><b>'+bulkSelected.size+' seleccionadas</b><small>La selección se conserva al cambiar de página.</small></div><div class="bulk-actions"><button type="button" class="btn" onclick="selectVisibleCards()">Seleccionar resultados</button><button type="button" class="btn" onclick="clearBulkSelection()">Limpiar</button><button type="button" class="btn bulk-add" '+(bulkSelected.size?'':'disabled')+' onclick="bulkAddToCollection()">＋ Añadir a mi colección</button></div>'}
@@ -612,14 +612,14 @@ async function priceFinderMine(q,seq,box){
  const recs=globalInventoryRecords().filter(x=>x.saleStatus!=='Vendida'&&Number(x.qty||0)>0);
  if(!recs.length){box._matches=[];box.innerHTML='<p class="source">Aún no tienes cartas en tu colección.</p>';return}
  const groups=new Map();
- recs.forEach(x=>{const g=groups.get(x.collectionId+'|'+x.cardKey)||{collectionId:x.collectionId,cardKey:x.cardKey,qty:0};g.qty+=Number(x.qty||0);groups.set(x.collectionId+'|'+x.cardKey,g)});
+ recs.forEach(x=>{const g=groups.get(x.collectionId+'|'+x.cardKey)||{collectionId:x.collectionId,cardKey:x.cardKey,qty:0,rawBase:0};g.qty+=Number(x.qty||0);if(String(x.variant||'Base').trim().toLowerCase()==='base'&&!priceFinderIsGraded(x.condition))g.rawBase+=Number(x.qty||0);groups.set(x.collectionId+'|'+x.cardKey,g)});
  let list=[...groups.values()].map(g=>{
   const col=collectionCatalog.find(c=>c.id===g.collectionId)||{};
   const remote=allCollectionCards.find(c=>c.collectionId===g.collectionId&&key(c)===g.cardKey);
   const local=g.collectionId===activeCollectionId?cards.find(c=>key(c)===g.cardKey):null;
   const parts=String(g.cardKey).split('|');
   const base=local||(remote?Object.assign({},remote,{remote:true}):{section:parts[0]||'Base',code:parts[1]||'—',name:parts.slice(2).join('|')||'Carta',team:'',collectionId:g.collectionId,variants:[],image_url:'',remote:true});
-  return Object.assign(base,{collectionName:col.name||base.collectionName||'Otra colección',collectionSeason:col.season||'',_qty:g.qty,_dbId:remote?remote.dbId:null});
+  return Object.assign(base,{collectionName:col.name||base.collectionName||'Otra colección',collectionSeason:col.season||'',_qty:g.qty,_rawBase:g.rawBase,_dbId:remote?remote.dbId:null});
  });
  if(q)list=list.filter(c=>[c.name,c.code,c.section,c.team,c.collectionName].join(' ').toLocaleLowerCase('es').includes(q));
  list.sort((a,b)=>String(b.collectionSeason).localeCompare(String(a.collectionSeason))||String(a.collectionName).localeCompare(String(b.collectionName))||String(a.section).localeCompare(String(b.section),'es',{numeric:true})||String(a.code).localeCompare(String(b.code),'es',{numeric:true}));
@@ -639,12 +639,35 @@ async function priceFinderMine(q,seq,box){
   if(c.remote&&rows)c._obs=rows;
   c._avg=priceFinderAvgBadge(rows);
   const sold=(rows||[]).filter(r=>['sold_comp','sold_comp_summary'].includes(r.observation_type)&&r.verification_status==='reviewed'&&r.match_level==='exact'&&Number(r.price)>0&&String(r.variant||'Base').trim().toLowerCase()==='base'&&!r.grader);
-  if(sold.length){priced++;const eur=sold.filter(r=>String(r.currency||'EUR').toUpperCase()==='EUR');if(eur.length)total+=priceFinderMean(eur)*c._qty;else mixed=true}
+  c._meanEUR=null;if(sold.length){priced++;const eur=sold.filter(r=>String(r.currency||'EUR').toUpperCase()==='EUR');if(eur.length){c._meanEUR=Math.round(priceFinderMean(eur)*100)/100;total+=c._meanEUR*c._rawBase}else mixed=true}
  });
+ const fillable=priceFinderFillable(list),fillN=fillable.reduce((n,f)=>n+f.items.length,0);
  const fmt=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
  box._matches=list;
- box.innerHTML='<p class="source">'+list.length+' carta(s) de tu colección · '+priced+' con precio'+(priced?' · valor estimado (Base, sin graduar) <b>'+fmt(total)+'</b>'+(mixed?' + ventas en otras monedas':''):'')+'</p>'+priceFinderSuggestHTML(list);
+ box.innerHTML='<p class="source">'+list.length+' carta(s) de tu colección · '+priced+' con precio'+(priced?' · valor estimado de tus copias Base sin graduar <b>'+fmt(total)+'</b>'+(mixed?' + ventas en otras monedas':''):'')+'</p>'+(fillN?'<p class="source"><button type="button" class="btn price-finder-fill">Poner la media como valor en '+fillN+(fillN===1?' copia sin valorar':' copias sin valorar')+'</button></p>':'')+priceFinderSuggestHTML(list);
+ box.querySelector('.price-finder-fill')?.addEventListener('click',()=>priceFinderFillValues(fillable));
 }
+// Copias que pueden recibir la media: Base, sin graduar, no vendidas y SIN valor de mercado (nunca se pisa un valor puesto por ti).
+function priceFinderIsGraded(cond){return /\b(psa|bgs|sgc|cgc|beckett)\b/i.test(String(cond||''))||/^gradu/i.test(String(cond||'').trim())}
+function priceFinderFillable(list){
+ saveCollectionState();
+ return list.filter(c=>c._meanEUR>0).map(c=>{
+  const st=collectionStateStore[c.collectionId],items=(Array.isArray(st?.collectionItems)?st.collectionItems:[]).filter(x=>x.cardKey===key(c)&&String(x.variant||'Base').trim().toLowerCase()==='base'&&!priceFinderIsGraded(x.condition)&&x.saleStatus!=='Vendida'&&Number(x.qty||0)>0&&!(Number(x.marketValue||0)>0));
+  return {c,items,value:c._meanEUR};
+ }).filter(f=>f.items.length);
+}
+async function priceFinderFillValues(fillable){
+ const n=fillable.reduce((m,f)=>m+f.items.length,0);if(!n)return;
+ if(!confirm('Se pondrá la media de ventas como valor de mercado en '+n+(n===1?' copia que no tenía valor':' copias que no tenían valor')+'. Las copias que ya tienen valor no se tocan. ¿Continuar?'))return;
+ await window.CardVaultSafety?.snapshot('antes de valorar copias con la media de ventas');
+ const today=new Date().toISOString().slice(0,10);
+ fillable.forEach(f=>f.items.forEach(item=>{if(Number(item.marketValue||0)>0)return;item.marketValue=f.value;recordInventoryMarketValue(item,f.value,today);const h=item.marketHistory;if(h&&h.length)h[h.length-1].source='media de ventas'}));
+ if(collectionStateStore[activeCollectionId])collectionItems=collectionStateStore[activeCollectionId].collectionItems||collectionItems;
+ persist();
+ try{renderCollection()}catch(e){}
+ priceFinderSuggest();
+}
+
 function priceFinderSuggest(){
  priceFinderScopeFill();
  const input=document.getElementById('priceFinderSearch'),box=document.getElementById('priceFinderSuggestions'),q=String(input?.value||'').trim().toLocaleLowerCase('es');
