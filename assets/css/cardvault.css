@@ -1201,3 +1201,9 @@ html body #marketView .market-toolbar.cv-filters{display:block!important;backgro
 .cv-offers h4{margin:12px 0 6px;font-size:14px}
 
 .cv-explore-thumb{flex:0 0 auto;width:40px;height:56px;object-fit:cover;border-radius:4px;background:#e3e6e8}
+
+.price-finder-scope{display:block;margin:8px 0}
+.price-finder-colhead{font-size:12px;font-weight:700;color:#0f6e6e;margin:10px 2px 4px;position:sticky;top:0;background:inherit}
+.price-finder-avg{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;color:#fff;background:#0f6e6e;border-radius:999px;padding:1px 8px}
+.price-finder-suggestions{max-height:60vh}
+.price-finder-avg{align-self:flex-start}.price-finder-scope{font-weight:700}

@@ -96,7 +96,7 @@ total.textContent=cards.length;oddsCount.textContent=odds.length;function persis
 function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function key(c){return c.section+'|'+c.code+'|'+c.name}
 function encKey(k){return encodeURIComponent(String(k)).replace(/'/g,'%27')}
-function queryCard(c){const col=activeCollection();return (col.season||'')+' Topps '+(col.product_line||col.name)+' '+c.name+' card '+c.code+' '+c.section}function marketLinks(c){let q=queryCard(c),e=encodeURIComponent(q);return `<div class="marketlinks"><a target="_blank" rel="noopener" href="https://www.ebay.es/sch/i.html?_nkw=${e}">eBay activos</a><a target="_blank" rel="noopener" href="https://www.ebay.es/sch/i.html?_nkw=${e}&LH_Sold=1&LH_Complete=1">eBay vendidos</a><a target="_blank" rel="noopener" href="https://www.cardmarket.com/en/Search?searchString=${e}">Cardmarket</a><a target="_blank" rel="noopener" href="https://130point.com/sales/?search=${e}">130point</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=${e}">Google</a></div>`}// Precios de referencia verificados en fuentes externas (29/11/2026). No son cotizaciones en vivo; se mantienen en su moneda original.
+function queryCard(c){const col=(c&&c.collectionId&&c.collectionId!==activeCollectionId&&collectionCatalog.find(x=>x.id===c.collectionId))||activeCollection();return (col.season||'')+' Topps '+(col.product_line||col.name)+' '+c.name+' card '+c.code+' '+c.section}function marketLinks(c){let q=queryCard(c),e=encodeURIComponent(q);return `<div class="marketlinks"><a target="_blank" rel="noopener" href="https://www.ebay.es/sch/i.html?_nkw=${e}">eBay activos</a><a target="_blank" rel="noopener" href="https://www.ebay.es/sch/i.html?_nkw=${e}&LH_Sold=1&LH_Complete=1">eBay vendidos</a><a target="_blank" rel="noopener" href="https://www.cardmarket.com/en/Search?searchString=${e}">Cardmarket</a><a target="_blank" rel="noopener" href="https://130point.com/sales/?search=${e}">130point</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=${e}">Google</a></div>`}// Precios de referencia verificados en fuentes externas (29/11/2026). No son cotizaciones en vivo; se mantienen en su moneda original.
 const seedMarket={};
 function seedFor(c){return null}
 // Imágenes de cartas verificadas y asociadas por set + código + jugador.
@@ -109,7 +109,7 @@ const verifiedCardImages={
 const SUPABASE_URL='https://brxjcglpfqmapoeibaed.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_gf7WKPac1eYX4p6c28ov3g_bLnVzHyG';
 const supabaseImageMap={...verifiedCardImages};const imageStatusMap={};
-function cardImage(c){return supabaseImageMap[key(c)]||c.image_url||''}
+function cardImage(c){return (c&&c.remote?c.image_url:(supabaseImageMap[key(c)]||c.image_url))||''}
 const imageNoteMap={};
 async function loadCardImagesFromSupabase(){
  const status=document.getElementById('imageSyncStatus');
@@ -586,13 +586,83 @@ function renderPriceFinderSelection(){
   const hint=document.getElementById('priceFinderVariantHint');if(hint)hint.textContent='Selecciona una carta del catálogo para identificar con precisión su paralelo y numeración.';
  }
 }
+let priceFinderSuggestSeq=0;
+function priceFinderScopeFill(){
+ const el=document.getElementById('priceFinderScope');if(!el||el.options.length>1||!collectionCatalog.length)return;
+ el.insertAdjacentHTML('beforeend',collectionCatalog.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join(''));
+}
+// Media de ventas cerradas revisadas de una carta (cada registro pondera por su número de ventas).
+function priceFinderMean(rows){let n=0,t=0;rows.forEach(r=>{const p=Number(r.price),w=Math.max(1,Number(r.sample_count)||1);if(Number.isFinite(p)&&p>0){n+=w;t+=p*w}});return n?t/n:null}
+function priceFinderAvgBadge(obs){
+ const sold=(obs||[]).filter(r=>['sold_comp','sold_comp_summary'].includes(r.observation_type)&&r.verification_status==='reviewed'&&r.match_level==='exact'&&Number(r.price)>0&&String(r.variant||'Base').trim().toLowerCase()==='base'&&!r.grader);
+ if(!sold.length)return '';
+ const counts={};sold.forEach(r=>{const c=String(r.currency||'EUR').toUpperCase();counts[c]=(counts[c]||0)+1});
+ const cur=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0],rows=sold.filter(r=>String(r.currency||'EUR').toUpperCase()===cur);
+ const n=rows.reduce((a,r)=>a+Math.max(1,Number(r.sample_count)||1),0),m=priceFinderMean(rows);
+ return '<span class="price-finder-avg">Media '+m.toLocaleString('es-ES',{style:'currency',currency:cur})+' · '+n+(n===1?' venta':' ventas')+'</span>';
+}
+function priceFinderSuggestHTML(list){
+ let last=null;
+ return list.map((c,i)=>{const head=c.collectionName!==last?'<div class="price-finder-colhead">'+esc(c.collectionName||'')+'</div>':'';last=c.collectionName;
+  return head+'<button type="button" class="price-finder-suggestion" data-finder-index="'+i+'"><b>'+esc(c.name)+'</b><small>'+esc(c.section)+' · '+esc(c.code)+(c.team?' · '+esc(c.team):'')+'</small>'+(c._avg||'')+'</button>'}).join('');
+}
 function priceFinderSuggest(){
+ priceFinderScopeFill();
  const input=document.getElementById('priceFinderSearch'),box=document.getElementById('priceFinderSuggestions'),q=String(input?.value||'').trim().toLocaleLowerCase('es');
  if(!box)return;
- if(q.length<2){box.hidden=true;box.innerHTML='';return}
- const found=cards.filter(c=>[c.name,c.code,c.section,c.team,c.cardType].join(' ').toLocaleLowerCase('es').includes(q)).slice(0,12);
- box.innerHTML=found.length?found.map((c,i)=>'<button type="button" class="price-finder-suggestion" data-finder-index="'+i+'"><b>'+esc(c.name)+'</b><small>'+esc(c.section)+' · '+esc(c.code)+' · '+esc(c.team||'')+'</small></button>').join(''):'<p class="source">No aparece en el catálogo activo. Puedes continuar con la búsqueda libre.</p>';
- box._matches=found;box.hidden=false;
+ const seq=++priceFinderSuggestSeq,scope=document.getElementById('priceFinderScope')?.value||'';
+ if(q.length<2){box.hidden=true;box.innerHTML='';box._matches=[];return}
+ // Colección activa: se busca en local, sin límite práctico.
+ if(scope&&scope===activeCollectionId){
+  const name=activeCollection().name||'';
+  const found=cards.filter(c=>[c.name,c.code,c.section,c.team,c.cardType].join(' ').toLocaleLowerCase('es').includes(q)).slice(0,300).map(c=>Object.assign(c,{collectionName:name,_avg:priceFinderAvgBadge(marketObservationMap[key(c)])}));
+  box._matches=found;box.hidden=false;box.innerHTML=found.length?'<p class="source">'+found.length+(found.length===1?' carta en ':' cartas en ')+esc(name)+'</p>'+priceFinderSuggestHTML(found):'<p class="source">No aparece en esta colección. Puedes continuar con la búsqueda libre.</p>';
+  return;
+ }
+ const clean=q.replace(/[*,()"\\%.:]/g,' ').replace(/\s+/g,' ').trim();
+ box.hidden=false;
+ if(clean.length<3){box._matches=[];box.innerHTML='<p class="source">Escribe al menos 3 letras.</p>';return}
+ box.innerHTML='<p class="source">Buscando en '+(scope?'la colección elegida':'todas las colecciones')+'…</p>';
+ clearTimeout(priceFinderSuggest._t);
+ priceFinderSuggest._t=setTimeout(async()=>{
+  try{
+   const headers={apikey:SUPABASE_PUBLISHABLE_KEY,'Accept-Profile':'stadium_market'};
+   const pat=encodeURIComponent('*'+clean.split(' ').join('*')+'*'),LIM=300;
+   const r=await fetch(SUPABASE_URL+'/rest/v1/cards?or=(player_name.ilike.'+pat+',card_number.ilike.'+pat+')'+(scope?'&collection_id=eq.'+encodeURIComponent(scope):'')+'&select=id,collection_id,card_number,player_name,team_name,subset,is_rookie,is_autograph,card_type&order=player_name.asc&limit='+LIM,{headers});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const rows=await r.json();
+   if(seq!==priceFinderSuggestSeq)return;
+   const list=rows.map(x=>{const col=collectionCatalog.find(c=>c.id===x.collection_id)||{};return {code:String(x.card_number),name:x.player_name,team:x.team_name||'',rookie:!!x.is_rookie,autograph:!!x.is_autograph,cardType:x.card_type||'',section:x.subset||'Base',collectionId:x.collection_id,collectionName:col.name||'Otra colección',collectionSeason:col.season||'',dbId:x.id,image_url:'',variants:[],remote:true}})
+    .sort((a,b)=>String(b.collectionSeason).localeCompare(String(a.collectionSeason))||String(a.collectionName).localeCompare(String(b.collectionName))||String(a.section).localeCompare(String(b.section),'es',{numeric:true})||String(a.code).localeCompare(String(b.code),'es',{numeric:true}));
+   // Media de ventas registradas para cada carta de la lista.
+   const ids=list.map(c=>c.dbId),obs=new Map();
+   for(let i=0;i<ids.length;i+=80){
+    const part=await fetch(SUPABASE_URL+'/rest/v1/market_observations?card_id=in.('+ids.slice(i,i+80).join(',')+')&select=card_id,variant,price,currency,sample_count,observation_type,verification_status,match_level,grader',{headers}).then(x=>x.ok?x.json():[]).catch(()=>[]);
+    part.forEach(o=>{(obs.get(o.card_id)||obs.set(o.card_id,[]).get(o.card_id)).push(o)});
+   }
+   if(seq!==priceFinderSuggestSeq)return;
+   list.forEach(c=>c._avg=priceFinderAvgBadge(obs.get(c.dbId)));
+   const cols=new Set(list.map(c=>c.collectionId)).size;
+   box._matches=list;
+   box.innerHTML=list.length?'<p class="source">'+list.length+(list.length>=LIM?'+':'')+(list.length===1?' carta en ':' cartas en ')+cols+(cols===1?' colección':' colecciones')+(list.length>=LIM?' · hay más: afina la búsqueda o elige una colección':'')+'</p>'+priceFinderSuggestHTML(list):'<p class="source">No aparece en '+(scope?'esta colección':'ninguna colección')+'. Puedes continuar con la búsqueda libre.</p>';
+  }catch(e){if(seq===priceFinderSuggestSeq){box._matches=[];box.innerHTML='<p class="source">No se pudo consultar el catálogo ('+esc(e.message)+').</p>'}}
+ },300);
+}
+// Carta leída del catálogo en la nube: se cargan sus variantes, su foto y sus ventas registradas.
+async function priceFinderHydrate(c){
+ if(!c||!c.remote||c._loaded)return c;
+ const headers={apikey:SUPABASE_PUBLISHABLE_KEY,'Accept-Profile':'stadium_market'},id=encodeURIComponent(c.dbId);
+ const get=u=>fetch(SUPABASE_URL+'/rest/v1/'+u,{headers}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+ const [v,o,i]=await Promise.all([get('card_variants?card_id=eq.'+id+'&select=id,card_id,variant_name,parallel_group,serial_number,print_run,is_numbered,is_auto,is_relic,source,source_odds_name&order=variant_name.asc,id.asc&limit=1000'),get('market_observations?card_id=eq.'+id+'&select=card_id,card_variant_id,variant,price,currency,sale_date,sample_count,condition,source_name,source_url,notes,observation_type,verification_status,match_level,grader,grade&order=sale_date.desc&limit=500'),get('card_images?card_id=eq.'+id+'&select=image_url,notes&verification_status=in.(official_preview,verified)')]);
+ c.variants=Array.isArray(v)?v:[];c._obs=Array.isArray(o)?o:[];
+ const img=(i||[]).find(x=>!/Paralelo:/.test(x.notes||''))||(i||[])[0];if(img)c.image_url=img.image_url;
+ c._loaded=true;return c;
+}
+async function priceFinderPick(match){
+ priceFinderCard=match||null;if(!priceFinderCard)return;
+ const box=document.getElementById('priceFinderSuggestions');document.getElementById('priceFinderSearch').value=priceFinderCard.name+' · '+priceFinderCard.code;box.hidden=true;box.innerHTML='';const custom=document.getElementById('priceFinderCustomVariant');if(custom)custom.value='';
+ if(match.remote&&!match._loaded){const note=document.getElementById('priceFinderSelected');if(note)note.textContent='Cargando variantes y ventas de '+match.name+'…';await priceFinderHydrate(match);if(priceFinderCard!==match)return}
+ renderPriceFinderSelection();
 }
 function priceFinderLinks(query){
  const e=encodeURIComponent(query);
@@ -609,7 +679,7 @@ function priceFinderLinks(query){
 }
 function priceFinderComparableRows(card,variant,condition,currency='auto'){
  if(!card)return [];
- const rows=(marketObservationMap[key(card)]||[]).filter(r=>{
+ const rows=(Array.isArray(card._obs)?card._obs:(marketObservationMap[key(card)]||[])).filter(r=>{
   const sameVariant=String(r.variant||'Base').trim().toLocaleLowerCase('es')===String(variant||'Base').trim().toLocaleLowerCase('es');
   const sold=['sold_comp','sold_comp_summary'].includes(r.observation_type);
   const exact=r.verification_status==='reviewed'&&r.match_level==='exact';
@@ -633,11 +703,11 @@ function runPriceFinder(){
  const condition=conditionEl?.value||'Raw / sin graduar',margin=Math.min(50,Math.max(0,Number(marginEl?.value)||0));
  const setHint=String(document.getElementById('priceFinderSet')?.value||'').trim(),query=priceFinderCard?queryCard(priceFinderCard)+' '+variant:([setHint,typed,variant].filter(Boolean).join(' '));
  const links=priceFinderLinks(query);
- let currency=document.getElementById('priceFinderCurrency')?.value||'auto';let rows=priceFinderComparableRows(priceFinderCard,variant,condition,currency);if(currency==='auto'&&rows.length){const counts={};rows.forEach(r=>{const code=String(r.currency||'EUR').toUpperCase();counts[code]=(counts[code]||0)+1});currency=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];rows=rows.filter(r=>String(r.currency||'EUR').toUpperCase()===currency)}const median=priceFinderMedian(rows.map(r=>r.price));
+ let currency=document.getElementById('priceFinderCurrency')?.value||'auto';let rows=priceFinderComparableRows(priceFinderCard,variant,condition,currency);if(currency==='auto'&&rows.length){const counts={};rows.forEach(r=>{const code=String(r.currency||'EUR').toUpperCase();counts[code]=(counts[code]||0)+1});currency=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];rows=rows.filter(r=>String(r.currency||'EUR').toUpperCase()===currency)}const median=priceFinderMean(rows);
  const money=n=>Number(n).toLocaleString('es-ES',{style:'currency',currency:currency==='auto'?'EUR':currency});
  const count=rows.reduce((n,r)=>n+Math.max(1,Number(r.sample_count)||1),0);
  const newest=rows.map(r=>r.sale_date).filter(Boolean).sort().at(-1)||'';
- const comparableHtml=rows.length?'<div class="price-finder-comparables"><b>Ventas cerradas comparables</b><div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(Number(rows[0].price))+'</strong></span><span><small>Mediana</small><strong>'+money(median)+'</strong></span><span><small>Máximo</small><strong>'+money(Number(rows[rows.length-1].price))+'</strong></span></div><p class="source">'+rows.length+' registros exactos · '+count+' ventas/muestras declaradas · '+(newest?'última fecha: '+esc(newest):'fecha no disponible')+' · moneda original '+esc(currency)+' · mismo paralelo y estado compatible.'+(rows.length<3?' Muestra limitada: toma el máximo como orientación, no como tasación firme.':'')+'</p><div class="price-finder-sales-list">'+rows.map(r=>'<div><span>'+esc(r.source_name||'Fuente')+' · '+esc(r.sale_date||'Fecha no indicada')+'</span><b>'+money(Number(r.price))+'</b></div>').join('')+'</div><div class="price-finder-recommendation"><small>Tu precio máximo orientativo · margen de seguridad '+margin+'%</small><strong>'+money(median*(1-margin/100))+'</strong><span>Calculado sobre la mediana de ventas cerradas comparables, no sobre anuncios activos.</span></div>'+(priceFinderCard?'<button type="button" class="btn" onclick="priceFinderAddToRadar('+JSON.stringify(key(priceFinderCard)).replaceAll('"','&quot;')+','+(median*(1-margin/100)).toFixed(2)+')">Añadir al Radar con este máximo</button>':'')+'</div>':'<div class="price-finder-no-data"><b>No hay suficientes ventas verificadas para calcular un máximo fiable.</b><p class="source">No vamos a inventar una tasación ni a utilizar anuncios activos como ventas. Abre los enlaces, comprueba año, número, variante, estado y moneda; si encuentras una venta, podrás guardar la referencia en Mercado.</p></div>';
+ const comparableHtml=rows.length?'<div class="price-finder-comparables"><b>Ventas cerradas comparables</b><div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(Number(rows[0].price))+'</strong></span><span><small>Media</small><strong>'+money(median)+'</strong></span><span><small>Máximo</small><strong>'+money(Number(rows[rows.length-1].price))+'</strong></span></div><p class="source">'+rows.length+' registros exactos · '+count+' ventas/muestras declaradas · '+(newest?'última fecha: '+esc(newest):'fecha no disponible')+' · moneda original '+esc(currency)+' · mismo paralelo y estado compatible.'+(rows.length<3?' Muestra limitada: toma el máximo como orientación, no como tasación firme.':'')+'</p><div class="price-finder-sales-list">'+rows.map(r=>'<div><span>'+esc(r.source_name||'Fuente')+' · '+esc(r.sale_date||'Fecha no indicada')+'</span><b>'+money(Number(r.price))+'</b></div>').join('')+'</div><div class="price-finder-recommendation"><small>Tu precio máximo orientativo · margen de seguridad '+margin+'%</small><strong>'+money(median*(1-margin/100))+'</strong><span>Calculado sobre la media de todas las ventas cerradas comparables (cada registro pondera por su número de ventas), no sobre anuncios activos.</span></div>'+(priceFinderCard?'<button type="button" class="btn" onclick="priceFinderAddToRadar('+JSON.stringify(key(priceFinderCard)).replaceAll('"','&quot;')+','+(median*(1-margin/100)).toFixed(2)+')">Añadir al Radar con este máximo</button>':'')+'</div>':'<div class="price-finder-no-data"><b>No hay suficientes ventas verificadas para calcular un máximo fiable.</b><p class="source">No vamos a inventar una tasación ni a utilizar anuncios activos como ventas. Abre los enlaces, comprueba año, número, variante, estado y moneda; si encuentras una venta, podrás guardar la referencia en Mercado.</p></div>';
  const image=priceFinderCard?photoHTML(priceFinderCard,true):'';
  target.innerHTML='<div class="box"><h3>'+esc(priceFinderCard?priceFinderCard.name:typed)+'</h3><p class="source">'+esc(priceFinderCard?priceFinderCard.section+' · '+priceFinderCard.code+' · '+(priceFinderCard.team||''):'Búsqueda externa · carta no identificada en el catálogo activo')+' · '+esc(variant)+' · '+esc(condition)+'</p>'+image+comparableHtml+'<div class="price-finder-marketplaces"><b>Buscar precios y ofertas</b><p class="source">Los enlaces abren búsquedas externas; verifica que el resultado sea exactamente la misma carta.</p>'+links+'</div></div>';
 }
@@ -656,7 +726,9 @@ function clearPriceFinder(){
  renderPriceFinderSelection();
 }
 document.getElementById('priceFinderSearch')?.addEventListener('input',()=>{priceFinderCard=null;renderPriceFinderSelection();priceFinderSuggest()});
-document.getElementById('priceFinderSuggestions')?.addEventListener('click',e=>{const b=e.target.closest('[data-finder-index]');if(!b)return;const box=document.getElementById('priceFinderSuggestions');priceFinderCard=box._matches?.[Number(b.dataset.finderIndex)]||null;if(!priceFinderCard)return;document.getElementById('priceFinderSearch').value=priceFinderCard.name+' · '+priceFinderCard.code;box.hidden=true;box.innerHTML='';document.getElementById('priceFinderCustomVariant').value='';renderPriceFinderSelection();});
+document.getElementById('priceFinderSuggestions')?.addEventListener('click',e=>{const b=e.target.closest('[data-finder-index]');if(!b)return;const box=document.getElementById('priceFinderSuggestions');priceFinderPick(box._matches?.[Number(b.dataset.finderIndex)]);});
+document.getElementById('priceFinderScope')?.addEventListener('change',()=>{priceFinderCard=null;renderPriceFinderSelection();priceFinderSuggest()});
+document.getElementById('priceFinderScope')?.addEventListener('focus',priceFinderScopeFill);
 async function priceFinderLiveSales(){
  const input=document.getElementById('priceFinderSearch'),target=document.getElementById('priceFinderResult'),variantEl=document.getElementById('priceFinderVariant');
  const typed=String(input?.value||'').trim();
@@ -723,9 +795,9 @@ async function priceFinderLiveSales(){
   const marginRaw=Number(document.getElementById('priceFinderMargin')?.value??15);
   const margin=Math.max(0,Math.min(50,Number.isFinite(marginRaw)?marginRaw:15));
   const sections=Object.entries(groups).map(([currency,rows])=>{
-   const values=rows.map(x=>Number(x.price)).sort((a,b)=>a-b),med=priceFinderMedian(values);
+   const values=rows.map(x=>Number(x.price)).sort((a,b)=>a-b),med=values.reduce((a,b)=>a+b,0)/values.length;
    const sufficient=rows.length>=3,maximum=med*(1-margin/100);
-   return '<section class="price-finder-comparables"><b>'+esc(currency)+' · '+rows.length+' ventas coincidentes</b>'+(sufficient?'<div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(values[0],currency)+'</strong></span><span><small>Mediana</small><strong>'+money(med,currency)+'</strong></span><span><small>Máximo</small><strong>'+money(values[values.length-1],currency)+'</strong></span></div><p><b>Máximo orientativo de compra: '+money(maximum,currency)+'</b> <small>(mediana menos '+margin+'% de margen de seguridad)</small></p>':'<p class="source">Muestra insuficiente para recomendar un máximo de compra. Se necesitan al menos 3 ventas coincidentes; la mediana actual es solo orientativa: '+money(med,currency)+'.</p>')+'<div class="price-finder-sales-list">'+rows.map(s=>'<div><span>'+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+'<br>'+esc(s.title)+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,currency)+'</b></div>').join('')+'</div></section>';
+   return '<section class="price-finder-comparables"><b>'+esc(currency)+' · '+rows.length+' ventas coincidentes</b>'+(sufficient?'<div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(values[0],currency)+'</strong></span><span><small>Media</small><strong>'+money(med,currency)+'</strong></span><span><small>Máximo</small><strong>'+money(values[values.length-1],currency)+'</strong></span></div><p><b>Máximo orientativo de compra: '+money(maximum,currency)+'</b> <small>(media menos '+margin+'% de margen de seguridad)</small></p>':'<p class="source">Muestra insuficiente para recomendar un máximo de compra. Se necesitan al menos 3 ventas coincidentes; la media actual es solo orientativa: '+money(med,currency)+'.</p>')+'<div class="price-finder-sales-list">'+rows.map(s=>'<div><span>'+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+'<br>'+esc(s.title)+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,currency)+'</b></div>').join('')+'</div></section>';
   }).join('');
   const rejected=sales.length-exact.length;
   target.innerHTML='<div class="box"><h3>Ventas cerradas encontradas</h3><p class="source">'+sales.length+' resultados recibidos · '+exact.length+' coincidencias que superan los filtros · '+rejected+' descartadas · búsqueda: '+esc(query)+'</p><p class="source"><b>Carta:</b> '+esc(brand+' '+product+' '+season)+' · '+esc(priceFinderCard.name)+' · nº '+esc(wantedCode)+' · '+esc(subset||'Base')+' · '+esc(variant)+(expectedRun?' /'+expectedRun:'')+'. No se mezclan monedas, variantes ni estados de graduación.</p>'+(exact.length?sections:'<p class="empty">No hay ventas con identificación suficientemente exacta para esta carta. No calculamos un precio ni un máximo de compra con coincidencias dudosas.</p>')+(rejected?'<details><summary>Ver resultados descartados ('+rejected+')</summary><div class="price-finder-sales-list">'+sales.filter(s=>!exact.includes(s)).map(s=>'<div><span>'+esc(s.title||'Sin título')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div></details>':'')+'</div>';
@@ -735,7 +807,7 @@ async function priceFinderLiveSales(){
 document.getElementById('priceFinderAnalyse')?.addEventListener('click',runPriceFinder);
 document.getElementById('priceFinderLive')?.addEventListener('click',priceFinderLiveSales);
 document.getElementById('priceFinderClear')?.addEventListener('click',clearPriceFinder);
-document.getElementById('priceFinderSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){const box=document.getElementById('priceFinderSuggestions');if(!box.hidden&&box._matches?.length){priceFinderCard=box._matches[0];document.getElementById('priceFinderSearch').value=priceFinderCard.name+' · '+priceFinderCard.code;box.hidden=true;renderPriceFinderSelection()}else runPriceFinder()}});
+document.getElementById('priceFinderSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){const box=document.getElementById('priceFinderSuggestions');if(!box.hidden&&box._matches?.length){priceFinderPick(box._matches[0])}else runPriceFinder()}});
 
 function renderOdds(){const q=String(oddsSearch.value||'').toLowerCase().trim(),configs=oddsConfigurations.length?oddsConfigurations:['Hobby','Members Only','Value Box'],rows=odds.filter(o=>String(o.name||'').toLowerCase().includes(q));const values=o=>o.values||{Hobby:o.hobby||'-','Members Only':o.members||'-','Value Box':o.value||'-'};const head='<div class="odds-matrix-scroll"><table class="odds-matrix"><thead><tr><th>Tipo de carta / paralelo</th>'+configs.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>';const body=rows.map(o=>'<tr><td>'+esc(o.name)+'</td>'+configs.map(cfg=>'<td>'+esc(values(o)[cfg]||'—')+'</td>').join('')+'</tr>').join('');oddsList.innerHTML=head+(body||'<tr><td colspan="'+(configs.length+1)+'" class="odds-empty">No hay resultados para esta búsqueda.</td></tr>')+'</tbody></table></div>'}oddsSearch.oninput=renderOdds;
 function setActiveView(view){activeView=view;cardView.classList.toggle('hide',activeView!=='cards');oddsView.classList.toggle('hide',activeView!=='odds');favView.classList.toggle('hide',activeView!=='favorites');radarView.classList.toggle('hide',activeView!=='radar');priceFinderView.classList.toggle('hide',activeView!=='pricefinder');dataView.classList.toggle('hide',activeView!=='data');gradingView.classList.toggle('hide',activeView!=='grading');marketView.classList.toggle('hide',activeView!=='market');collectionView.classList.toggle('hide',activeView!=='collection');document.querySelectorAll('.bottom-nav [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));moreNavMenu.classList.add('hide');moreNavButton.setAttribute('aria-expanded','false');if(activeView==='collection')renderCollection();if(activeView==='market'){renderMarket();renderSalesDashboard()}if(activeView==='favorites')renderFavs();if(activeView==='radar')renderRadar();if(activeView==='odds')renderOdds();if(activeView==='pricefinder')renderPriceFinderSelection()}document.querySelectorAll('.bottom-nav [data-view]').forEach(b=>b.addEventListener('click',()=>setActiveView(b.dataset.view)));moreNavButton.addEventListener('click',()=>{const open=moreNavMenu.classList.toggle('hide')===false;moreNavButton.setAttribute('aria-expanded',open?'true':'false')});document.addEventListener('click',e=>{if(!e.target.closest('.more-wrap')){moreNavMenu.classList.add('hide');moreNavButton.setAttribute('aria-expanded','false')}});
