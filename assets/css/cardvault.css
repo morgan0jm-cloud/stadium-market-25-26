@@ -1077,7 +1077,7 @@ body.cv-selecting #bulkCatalogToolbar{display:flex!important;position:sticky;top
 #cardView .bulk-catalog-toolbar .btn:disabled{opacity:.55}
 
 /* ===== Paleta Siesta TCG en toda la app ===== */
-:root{--bg:#f3f1ec;--panel:#fbfaf7;--panel2:#fbfaf7;--line:#d9d5cb;--text:#1d2327;--muted:#4f595f;--green:#0f6e6e;--gold:#a8641a;--blue:#0f6e6e;--shadow:none}
+:root{--bg:#f3f1ec;--panel:#fbfaf7;--panel2:#fbfaf7;--line:#d9d5cb;--text:#1d2327;--muted:#4f595f;--green:#0f6e6e;--gold:#965812;--blue:#0f6e6e;--shadow:none}
 html body{background:var(--cv-bg)!important;color:var(--cv-fg)!important}
 html body .box,html body .stat{background:var(--cv-surface)!important;color:var(--cv-fg)!important;border:1px solid var(--cv-line)!important;border-radius:10px!important;box-shadow:none!important}
 html body .stat:before,html body .box:before{display:none!important}
@@ -1207,3 +1207,21 @@ html body #marketView .market-toolbar.cv-filters{display:block!important;backgro
 .price-finder-avg{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;color:#fff;background:#0f6e6e;border-radius:999px;padding:1px 8px}
 .price-finder-suggestions{max-height:60vh}
 .price-finder-avg{align-self:flex-start}.price-finder-scope{font-weight:700}
+
+/* Evolución de precio y del valor de la colección */
+.cv-ph{margin:0 0 10px;padding:10px}
+.cv-ph h4{margin:0 0 6px;font-size:14px}
+.cv-ph-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.cv-ph-kpis small{display:block;color:var(--muted);font-size:11px}
+.cv-ph-kpis b{font-size:15px}
+.cv-ph-age{font-size:12px;margin:4px 0;color:var(--muted)}
+.cv-ph-stale{color:#965812;font-weight:700}
+.cv-ph-svg{display:block;width:100%;height:auto;color:var(--green);margin:6px 0}
+.cv-ph-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.cv-ph-chip{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
+.cv-ph-chip[aria-pressed="true"]{background:var(--green);color:#fff;border-color:var(--green)}
+.cv-ph-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.cv-ph-report{font-size:12px}
+.cv-ph-chip:focus-visible,.cv-ph-add:focus-visible,.cv-ph-report:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.cv-vh{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.cv-vh small{display:block;font-size:12px}
