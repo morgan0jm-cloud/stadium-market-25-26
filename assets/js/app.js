@@ -588,7 +588,7 @@ function renderPriceFinderSelection(){
 }
 let priceFinderSuggestSeq=0;
 function priceFinderScopeFill(){
- const el=document.getElementById('priceFinderScope');if(!el||el.options.length>1||!collectionCatalog.length)return;
+ const el=document.getElementById('priceFinderScope');if(!el||el.dataset.filled||!collectionCatalog.length)return;el.dataset.filled='1';
  el.insertAdjacentHTML('beforeend',collectionCatalog.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join(''));
 }
 // Media de ventas cerradas revisadas de una carta (cada registro pondera por su número de ventas).
@@ -604,13 +604,53 @@ function priceFinderAvgBadge(obs){
 function priceFinderSuggestHTML(list){
  let last=null;
  return list.map((c,i)=>{const head=c.collectionName!==last?'<div class="price-finder-colhead">'+esc(c.collectionName||'')+'</div>':'';last=c.collectionName;
-  return head+'<button type="button" class="price-finder-suggestion" data-finder-index="'+i+'"><b>'+esc(c.name)+'</b><small>'+esc(c.section)+' · '+esc(c.code)+(c.team?' · '+esc(c.team):'')+'</small>'+(c._avg||'')+'</button>'}).join('');
+  return head+'<button type="button" class="price-finder-suggestion" data-finder-index="'+i+'"><b>'+esc(c.name)+'</b><small>'+esc(c.section)+' · '+esc(c.code)+(c.team?' · '+esc(c.team):'')+'</small>'+(c._qty?'<span class="price-finder-qty">Tienes ×'+c._qty+'</span>':'')+(c._avg||'')+'</button>'}).join('');
+}
+// Precios de mi colección: todas las cartas que tienes (cualquier colección), con su media de ventas y un valor estimado.
+async function priceFinderMine(q,seq,box){
+ box.hidden=false;
+ const recs=globalInventoryRecords().filter(x=>x.saleStatus!=='Vendida'&&Number(x.qty||0)>0);
+ if(!recs.length){box._matches=[];box.innerHTML='<p class="source">Aún no tienes cartas en tu colección.</p>';return}
+ const groups=new Map();
+ recs.forEach(x=>{const g=groups.get(x.collectionId+'|'+x.cardKey)||{collectionId:x.collectionId,cardKey:x.cardKey,qty:0};g.qty+=Number(x.qty||0);groups.set(x.collectionId+'|'+x.cardKey,g)});
+ let list=[...groups.values()].map(g=>{
+  const col=collectionCatalog.find(c=>c.id===g.collectionId)||{};
+  const remote=allCollectionCards.find(c=>c.collectionId===g.collectionId&&key(c)===g.cardKey);
+  const local=g.collectionId===activeCollectionId?cards.find(c=>key(c)===g.cardKey):null;
+  const parts=String(g.cardKey).split('|');
+  const base=local||(remote?Object.assign({},remote,{remote:true}):{section:parts[0]||'Base',code:parts[1]||'—',name:parts.slice(2).join('|')||'Carta',team:'',collectionId:g.collectionId,variants:[],image_url:'',remote:true});
+  return Object.assign(base,{collectionName:col.name||base.collectionName||'Otra colección',collectionSeason:col.season||'',_qty:g.qty,_dbId:remote?remote.dbId:null});
+ });
+ if(q)list=list.filter(c=>[c.name,c.code,c.section,c.team,c.collectionName].join(' ').toLocaleLowerCase('es').includes(q));
+ list.sort((a,b)=>String(b.collectionSeason).localeCompare(String(a.collectionSeason))||String(a.collectionName).localeCompare(String(b.collectionName))||String(a.section).localeCompare(String(b.section),'es',{numeric:true})||String(a.code).localeCompare(String(b.code),'es',{numeric:true}));
+ if(!list.length){box._matches=[];box.innerHTML='<p class="source">Ninguna carta de tu colección coincide con «'+esc(q)+'».</p>';return}
+ box._matches=list;box.innerHTML='<p class="source">'+list.length+' carta(s) de tu colección · buscando precios…</p>'+priceFinderSuggestHTML(list);
+ const headers={apikey:SUPABASE_PUBLISHABLE_KEY,'Accept-Profile':'stadium_market'},ids=[...new Set(list.map(c=>c._dbId).filter(Boolean))],obs=new Map();
+ try{
+  for(let i=0;i<ids.length;i+=80){
+   const part=await fetch(SUPABASE_URL+'/rest/v1/market_observations?card_id=in.('+ids.slice(i,i+80).join(',')+')&select=card_id,variant,price,currency,sample_count,observation_type,verification_status,match_level,grader',{headers}).then(x=>x.ok?x.json():[]);
+   part.forEach(r=>{const a=obs.get(r.card_id)||[];a.push(r);obs.set(r.card_id,a)});
+  }
+ }catch(e){}
+ if(seq!==priceFinderSuggestSeq)return;
+ let priced=0,total=0,mixed=false;
+ list.forEach(c=>{
+  const rows=c._dbId?obs.get(c._dbId):(c.collectionId===activeCollectionId?marketObservationMap[key(c)]:null);
+  if(c.remote&&rows)c._obs=rows;
+  c._avg=priceFinderAvgBadge(rows);
+  const sold=(rows||[]).filter(r=>['sold_comp','sold_comp_summary'].includes(r.observation_type)&&r.verification_status==='reviewed'&&r.match_level==='exact'&&Number(r.price)>0&&String(r.variant||'Base').trim().toLowerCase()==='base'&&!r.grader);
+  if(sold.length){priced++;const eur=sold.filter(r=>String(r.currency||'EUR').toUpperCase()==='EUR');if(eur.length)total+=priceFinderMean(eur)*c._qty;else mixed=true}
+ });
+ const fmt=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+ box._matches=list;
+ box.innerHTML='<p class="source">'+list.length+' carta(s) de tu colección · '+priced+' con precio'+(priced?' · valor estimado (Base, sin graduar) <b>'+fmt(total)+'</b>'+(mixed?' + ventas en otras monedas':''):'')+'</p>'+priceFinderSuggestHTML(list);
 }
 function priceFinderSuggest(){
  priceFinderScopeFill();
  const input=document.getElementById('priceFinderSearch'),box=document.getElementById('priceFinderSuggestions'),q=String(input?.value||'').trim().toLocaleLowerCase('es');
  if(!box)return;
  const seq=++priceFinderSuggestSeq,scope=document.getElementById('priceFinderScope')?.value||'';
+ if(scope==='__mine__'){priceFinderMine(q,seq,box);return}
  if(q.length<2){box.hidden=true;box.innerHTML='';box._matches=[];return}
  // Colección activa: se busca en local, sin límite práctico.
  if(scope&&scope===activeCollectionId){

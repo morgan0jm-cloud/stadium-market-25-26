@@ -1248,3 +1248,7 @@ html body #marketView .market-toolbar.cv-filters{display:block!important;backgro
 .cv-cmp-rm{border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px}
 .cv-cmp-fab:focus-visible,.cv-cmp-rm:focus-visible{outline:2px solid #e8c879;outline-offset:2px}
 @media(min-width:700px){.cv-cmp{align-items:center}.cv-cmp-box{border-radius:16px}}
+.price-finder-qty{display:inline-block;margin:3px 6px 0 0;font-size:12px;font-weight:700;color:#e8c879}
+#priceFinderSuggestions p.source{color:#c9d6df!important;opacity:1;padding:6px 10px;margin:0}
+#priceFinderSuggestions .price-finder-colhead{color:#73edbd}
+.price-finder-suggestions>.source b{color:#fff}

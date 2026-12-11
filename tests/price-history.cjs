@@ -113,6 +113,19 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
     check('Backup incluye la evolución del valor', backup.valueHistory && backup.valueHistory['2000-01-01'] && backup.valueHistory['2000-01-01'].value === 30);
     const merged = await page.evaluate(() => { const n = cvPriceHistory.mergeHistory({ '2000-01-01': { value: 999 }, '2001-01-01': { value: 50 }, 'x': { value: 1 } }); const h = cvPriceHistory.readHistory(); return { n, keep: h['2000-01-01'].value, add: h['2001-01-01'] && h['2001-01-01'].value, bad: !!h.x }; });
     check('Restaurar backup añade días sin pisar los existentes', merged.n === 1 && merged.keep === 30 && merged.add === 50 && !merged.bad, JSON.stringify(merged));
+    await page.evaluate(() => { setActiveView('pricefinder'); });
+    await page.selectOption('#priceFinderScope', '__mine__');
+    await page.waitForFunction(() => /con precio/.test(document.getElementById('priceFinderSuggestions').innerText), null, { timeout: 8000 }).catch(() => {});
+    const mineTxt = await page.locator('#priceFinderSuggestions').innerText();
+    check('Precios › Mi colección: lista tus cartas con precio y valor estimado', /1 carta\(s\) de tu colección · 1 con precio/.test(mineTxt) && /22,00\s€/.test(mineTxt) && /Tienes ×2/.test(mineTxt) && /Media 11,00\s€/.test(mineTxt) && !/Malik/.test(mineTxt), mineTxt.replace(/\n/g, ' | ').slice(0, 220));
+    await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/mine.png' : '/dev/null' }).catch(() => {});
+    await page.locator('.price-finder-suggestion').first().click();
+    await page.waitForTimeout(300);
+    check('Precios › Mi colección: elegir una carta la selecciona', /Bukayo Saka/.test(await page.locator('#priceFinderSelected').innerText()));
+    await page.fill('#priceFinderSearch', 'zzz');
+    await page.evaluate(() => priceFinderSuggest());
+    check('Precios › Mi colección: filtra por texto', /Ninguna carta de tu colección/.test(await page.locator('#priceFinderSuggestions').innerText()));
+    check('Precios: las colecciones siguen en el selector', await page.locator('#priceFinderScope option').count() >= 3);
     check('Inventario intacto', inventoryBefore === await page.evaluate(() => localStorage.getItem('sc_collection_items')));
     check('Sin errores JavaScript', errors.length === 0, errors.join(' | '));
   } finally { await browser.close(); }
