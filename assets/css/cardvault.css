@@ -467,7 +467,7 @@ html,body{background:var(--bg)!important;color:var(--text)!important}
 body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!important}
 .hero{background:linear-gradient(115deg,#ffffff,#f0f4fa)!important;border-color:#dbe3ed!important;box-shadow:0 8px 26px rgba(28,48,75,.06)}
 .brand{display:flex;align-items:center;gap:10px;letter-spacing:-1.3px;color:#17283f}
-.brand::before{content:"";display:inline-block;width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:#1f4f91 url('/icon.svg') center/cover no-repeat;box-shadow:0 3px 8px rgba(23,48,80,.18)}
+.brand::before{content:"";display:inline-block;width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:#0b1118 url('/icon.svg') center/cover no-repeat;box-shadow:0 3px 8px rgba(23,48,80,.18)}
 .brand span{color:#2466b2}
 .sub{color:#68788d}
 .pill{color:#285d50;border-color:#c8ded5;background:#f4faf7}
