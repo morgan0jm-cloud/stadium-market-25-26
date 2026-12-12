@@ -44,7 +44,12 @@ export default async function handler(req, res) {
       return res.status(200).json(emptyResult);
     }
     if (!upstream.ok || !data || data.ok === false) {
-      return res.status(upstream.status === 429 ? 429 : 502).json({ ok: false, error: upstreamError || "No se pudo consultar la fuente.", upstreamStatus: upstream.status });
+      usage.count = Math.max(0, usage.count - 1); // a failed upstream call does not use up the visitor's quota
+      if (/warming up|retry shortly|temporarily unavailable|try again/i.test(upstreamError) || upstream.status === 503) {
+        return res.status(503).json({ ok: false, code: "UPSTREAM_WARMING", error: "La fuente de ventas se está iniciando. Vuelve a intentarlo en unos segundos.", upstreamStatus: upstream.status });
+      }
+      if (upstream.status === 429) return res.status(429).json({ ok: false, code: "UPSTREAM_RATE_LIMIT", error: "La fuente de ventas ha alcanzado su límite de consultas. Inténtalo más tarde.", upstreamStatus: 429 });
+      return res.status(502).json({ ok: false, code: "UPSTREAM_ERROR", error: "La fuente de ventas no ha respondido correctamente.", detail: upstreamError.slice(0, 160), upstreamStatus: upstream.status });
     }
     const root = data.data;
     const rows = Array.isArray(root) ? root : (Array.isArray(root?.sales) ? root.sales : Array.isArray(root?.results) ? root.results : Array.isArray(root?.items) ? root.items : []);
@@ -64,6 +69,7 @@ export default async function handler(req, res) {
     cache.set(cacheKey, { time: now, data: result });
     return res.status(200).json(result);
   } catch (error) {
+    usage.count = Math.max(0, usage.count - 1);
     return res.status(504).json({ ok: false, error: "Tiempo de espera agotado consultando ventas." });
   }
 }

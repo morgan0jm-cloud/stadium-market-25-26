@@ -792,7 +792,7 @@ document.getElementById('priceFinderSearch')?.addEventListener('input',()=>{pric
 document.getElementById('priceFinderSuggestions')?.addEventListener('click',e=>{const b=e.target.closest('[data-finder-index]');if(!b)return;const box=document.getElementById('priceFinderSuggestions');priceFinderPick(box._matches?.[Number(b.dataset.finderIndex)]);});
 document.getElementById('priceFinderScope')?.addEventListener('change',()=>{priceFinderCard=null;renderPriceFinderSelection();priceFinderSuggest()});
 document.getElementById('priceFinderScope')?.addEventListener('focus',priceFinderScopeFill);
-async function priceFinderLiveSales(){
+async function priceFinderLiveSales(ev,attempt){attempt=typeof attempt==="number"?attempt:0;
  const input=document.getElementById('priceFinderSearch'),target=document.getElementById('priceFinderResult'),variantEl=document.getElementById('priceFinderVariant');
  const typed=String(input?.value||'').trim();
  if(!typed){target.innerHTML='<p class="empty">Escribe primero el nombre de una carta.</p>';return}
@@ -818,12 +818,13 @@ async function priceFinderLiveSales(){
  try{
   const response=await fetch('/api/market-search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,limit:30,graded:condition==='Raw / sin graduar'?'raw':undefined})});
   const result=await response.json();
-  if(!response.ok){target.innerHTML='<div class="box"><b>'+esc(result.error||'No se pudo consultar la fuente.')+'</b>'+(result.code==='API_NOT_CONFIGURED'?'<p class="source">La conexión necesita una clave gratuita de ReefAPI configurada de forma privada en el servidor. No introduzcas ninguna clave en esta pantalla.</p>':'')+'</div>';return}
+  if(!response.ok&&attempt<1&&(result.code==='UPSTREAM_WARMING'||response.status===503||response.status===504)){target.innerHTML='<div class="box"><p class="source">La fuente de ventas se está iniciando. Reintentando en unos segundos…</p></div>';await new Promise(r=>setTimeout(r,6000));return await priceFinderLiveSales(null,attempt+1)}
+  if(!response.ok){const retryable=result.code!=='API_NOT_CONFIGURED'&&result.code!=='LOCAL_RATE_LIMIT';target.innerHTML='<div class="box"><b>'+esc(result.error||'No se pudo consultar la fuente.')+'</b>'+(retryable?'<p><button type="button" class="btn" data-pf-retry>Reintentar</button></p>':'')+(result.code==='API_NOT_CONFIGURED'?'<p class="source">La conexión necesita una clave gratuita de ReefAPI configurada de forma privada en el servidor. No introduzcas ninguna clave en esta pantalla.</p>':'')+'</div>';return}
   const sales=Array.isArray(result.sales)?result.sales:[];
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const money=(n,c)=>Number(n).toLocaleString('es-ES',{style:'currency',currency:c});
   if(!priceFinderCard){
-   target.innerHTML='<div class="box"><h3>Resultados para revisar</h3><p class="source">'+sales.length+' ventas recibidas para «'+esc(query)+'». Sin seleccionar una carta concreta del catálogo no calculamos mediana ni máximo de compra.</p>'+(sales.length?'<div class="price-finder-sales-list">'+sales.map(s=>'<div><span>'+esc(s.title||'Sin título')+' · '+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div>':'<p class="empty">No se han encontrado resultados. Prueba con el nombre completo del jugador y la colección.</p>')+'</div>';
+   target.innerHTML='<div class="box"><h3>Resultados para revisar</h3><p class="source">'+(sales.length===1?'1 venta recibida':sales.length+' ventas recibidas')+' para «'+esc(query)+'». Sin seleccionar una carta concreta del catálogo no calculamos mediana ni máximo de compra.</p>'+(sales.length?'<div class="price-finder-sales-list">'+sales.map(s=>'<div><span>'+esc(s.title||'Sin título')+' · '+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div>':'<p class="empty">No se han encontrado resultados. Prueba con el nombre completo del jugador y la colección.</p>')+'</div>';
    return;
   }
   const wantedName=norm(priceFinderCard.name),wantedCode=cardCode;
@@ -868,7 +869,7 @@ async function priceFinderLiveSales(){
  finally{button.disabled=false;button.textContent='Buscar ventas y precios'}
 }
 document.getElementById('priceFinderAnalyse')?.addEventListener('click',runPriceFinder);
-document.getElementById('priceFinderLive')?.addEventListener('click',priceFinderLiveSales);
+document.getElementById('priceFinderLive')?.addEventListener('click',priceFinderLiveSales);document.getElementById('priceFinderResult')?.addEventListener('click',e=>{if(e.target.closest('[data-pf-retry]'))priceFinderLiveSales()});
 document.getElementById('priceFinderClear')?.addEventListener('click',clearPriceFinder);
 document.getElementById('priceFinderSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){const box=document.getElementById('priceFinderSuggestions');if(!box.hidden&&box._matches?.length){priceFinderPick(box._matches[0])}else runPriceFinder()}});
 
