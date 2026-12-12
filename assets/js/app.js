@@ -792,6 +792,24 @@ document.getElementById('priceFinderSearch')?.addEventListener('input',()=>{pric
 document.getElementById('priceFinderSuggestions')?.addEventListener('click',e=>{const b=e.target.closest('[data-finder-index]');if(!b)return;const box=document.getElementById('priceFinderSuggestions');priceFinderPick(box._matches?.[Number(b.dataset.finderIndex)]);});
 document.getElementById('priceFinderScope')?.addEventListener('change',()=>{priceFinderCard=null;renderPriceFinderSelection();priceFinderSuggest()});
 document.getElementById('priceFinderScope')?.addEventListener('focus',priceFinderScopeFill);
+function priceFinderSaveLive(rows,card,variant,condition){
+ // Guarda en el dispositivo las ventas cerradas que superan los filtros exactos de la carta. Solo añade; nunca modifica ni borra referencias.
+ if(!card||!Array.isArray(rows)||!rows.length)return 0;
+ const cardKey=key(card),collectionId=card.collectionId||activeCollectionId,cond=condition==='Raw / sin graduar'?'Sin graduar':condition;
+ const seen=new Set(personalMarketRefs.map(r=>r.source_url?'u|'+r.source_url:'t|'+r.cardKey+'|'+r.price+'|'+r.sale_date+'|'+(r.notes||'')));
+ let added=0;
+ rows.forEach((s,i)=>{
+  const price=Number(s.price),currency=String(s.currency||'').toUpperCase(),date=s.soldAt&&!isNaN(Date.parse(s.soldAt))?new Date(s.soldAt).toISOString().slice(0,10):'';
+  if(!(price>0)||!/^[A-Z]{3}$/.test(currency)||!date)return;
+  const url=s.url&&safeMarketUrl(s.url)?String(s.url):'',title=String(s.title||'').slice(0,200);
+  const sig=url?'u|'+url:'t|'+cardKey+'|'+price+'|'+date+'|'+title;
+  if(seen.has(sig))return;seen.add(sig);
+  personalMarketRefs.push({id:'live-'+Date.now()+'-'+i,collectionId,cardKey,variant:variant||'Base',observation_type:'sold_comp',price,currency,sale_date:date,sample_count:1,source_name:'130point · '+String(s.marketplace||'venta').slice(0,40),source_url:url,condition:cond,notes:title,auto:true});
+  added++;
+ });
+ if(added)localStorage.setItem('cardvault_personal_market_refs',JSON.stringify(personalMarketRefs));
+ return added;
+}
 async function priceFinderLiveSales(ev,attempt){attempt=typeof attempt==="number"?attempt:0;
  const input=document.getElementById('priceFinderSearch'),target=document.getElementById('priceFinderResult'),variantEl=document.getElementById('priceFinderVariant');
  const typed=String(input?.value||'').trim();
@@ -855,6 +873,7 @@ async function priceFinderLiveSales(ev,attempt){attempt=typeof attempt==="number
    if(Number.isFinite(soldDate)&&(Date.now()-soldDate)>365*86400000)return false;
    return Number(s.price)>0&&/^(EUR|USD|GBP|CAD|AUD)$/i.test(String(s.currency||''));
   });
+  const savedLive=priceFinderSaveLive(exact,priceFinderCard,variant,condition);
   const groups={};exact.forEach(s=>{const currency=String(s.currency).toUpperCase();(groups[currency]||(groups[currency]=[])).push(s)});
   const marginRaw=Number(document.getElementById('priceFinderMargin')?.value??15);
   const margin=Math.max(0,Math.min(50,Number.isFinite(marginRaw)?marginRaw:15));
@@ -864,7 +883,7 @@ async function priceFinderLiveSales(ev,attempt){attempt=typeof attempt==="number
    return '<section class="price-finder-comparables"><b>'+esc(currency)+' · '+rows.length+' ventas coincidentes</b>'+(sufficient?'<div class="price-finder-price-grid"><span><small>Mínimo</small><strong>'+money(values[0],currency)+'</strong></span><span><small>Media</small><strong>'+money(med,currency)+'</strong></span><span><small>Máximo</small><strong>'+money(values[values.length-1],currency)+'</strong></span></div><p><b>Máximo orientativo de compra: '+money(maximum,currency)+'</b> <small>(media menos '+margin+'% de margen de seguridad)</small></p>':'<p class="source">Muestra insuficiente para recomendar un máximo de compra. Se necesitan al menos 3 ventas coincidentes; la media actual es solo orientativa: '+money(med,currency)+'.</p>')+'<div class="price-finder-sales-list">'+rows.map(s=>'<div><span>'+esc(s.marketplace||'Fuente')+' · '+esc(s.soldAt?String(s.soldAt).slice(0,10):'Fecha no indicada')+'<br>'+esc(s.title)+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,currency)+'</b></div>').join('')+'</div></section>';
   }).join('');
   const rejected=sales.length-exact.length;
-  target.innerHTML='<div class="box"><h3>Ventas cerradas encontradas</h3><p class="source">'+sales.length+' resultados recibidos · '+exact.length+' coincidencias que superan los filtros · '+rejected+' descartadas · búsqueda: '+esc(query)+'</p><p class="source"><b>Carta:</b> '+esc(brand+' '+product+' '+season)+' · '+esc(priceFinderCard.name)+' · nº '+esc(wantedCode)+' · '+esc(subset||'Base')+' · '+esc(variant)+(expectedRun?' /'+expectedRun:'')+'. No se mezclan monedas, variantes ni estados de graduación.</p>'+(exact.length?sections:'<p class="empty">No hay ventas con identificación suficientemente exacta para esta carta. No calculamos un precio ni un máximo de compra con coincidencias dudosas.</p>')+(rejected?'<details><summary>Ver resultados descartados ('+rejected+')</summary><div class="price-finder-sales-list">'+sales.filter(s=>!exact.includes(s)).map(s=>'<div><span>'+esc(s.title||'Sin título')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div></details>':'')+'</div>';
+  target.innerHTML='<div class="box"><h3>Ventas cerradas encontradas</h3><p class="source">'+sales.length+' resultados recibidos · '+exact.length+' coincidencias que superan los filtros · '+rejected+' descartadas · búsqueda: '+esc(query)+'</p>'+(savedLive?'<p class="source price-finder-saved">✓ '+(savedLive===1?'1 venta nueva guardada':savedLive+' ventas nuevas guardadas')+' en tu dispositivo. Ya cuentan en la ficha, Mi colección y el radar.</p>':'')+'<p class="source"><b>Carta:</b> '+esc(brand+' '+product+' '+season)+' · '+esc(priceFinderCard.name)+' · nº '+esc(wantedCode)+' · '+esc(subset||'Base')+' · '+esc(variant)+(expectedRun?' /'+expectedRun:'')+'. No se mezclan monedas, variantes ni estados de graduación.</p>'+(exact.length?sections:'<p class="empty">No hay ventas con identificación suficientemente exacta para esta carta. No calculamos un precio ni un máximo de compra con coincidencias dudosas.</p>')+(rejected?'<details><summary>Ver resultados descartados ('+rejected+')</summary><div class="price-finder-sales-list">'+sales.filter(s=>!exact.includes(s)).map(s=>'<div><span>'+esc(s.title||'Sin título')+(s.url?' · <a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">ver venta ↗</a>':'')+'</span><b>'+money(s.price,s.currency||'EUR')+'</b></div>').join('')+'</div></details>':'')+'</div>';
  }catch(error){target.innerHTML='<div class="box"><b>No se pudo conectar con el buscador de ventas.</b><p class="source">'+esc(error.message||'Error de conexión')+'</p></div>'}
  finally{button.disabled=false;button.textContent='Buscar ventas y precios'}
 }

@@ -150,6 +150,30 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
     await page.waitForTimeout(500);
     const after = await page.evaluate(() => globalInventoryRecords().map(x => x.id + ':' + x.marketValue).sort().join(','));
     check('Valorar con la media: no pisa valores ni toca graduadas', after === 't-ci1:21,t-ci2:11,t-ci3:0', after);
+    // Ventas en directo: las coincidencias exactas se guardan en el dispositivo, sin duplicar y sin mezclar graduadas.
+    await page.locator('.price-finder-suggestion').first().click();
+    await page.waitForTimeout(300);
+    const pc = await page.evaluate(() => ({ name: priceFinderCard.name, code: priceFinderCard.code }));
+    const base = '2025/26 Topps Test Collection ' + pc.name + ' #' + pc.code;
+    await page.route('**/api/market-search', r => r.fulfill({ json: { ok: true, sales: [
+      { title: base, price: 12, currency: 'EUR', soldAt: '2026-12-01', url: 'https://example.com/s1', marketplace: 'eBay' },
+      { title: base, price: 14, currency: 'EUR', soldAt: '2026-12-05', url: 'https://example.com/s2', marketplace: 'eBay' },
+      { title: base + ' PSA 10', price: 90, currency: 'EUR', soldAt: '2026-12-05', url: 'https://example.com/s3', marketplace: 'eBay' },
+      { title: 'Otro jugador cualquiera', price: 3, currency: 'EUR', soldAt: '2026-12-05', url: 'https://example.com/s4', marketplace: 'eBay' }
+    ] } }));
+    const refsBefore = await page.evaluate(() => personalMarketRefs.length);
+    await page.click('#priceFinderLive');
+    await page.waitForFunction(() => /Ventas cerradas encontradas/.test(document.getElementById('priceFinderResult').innerText), null, { timeout: 8000 }).catch(() => {});
+    const live1 = await page.locator('#priceFinderResult').innerText();
+    const saved = await page.evaluate(() => personalMarketRefs.filter(r => r.auto));
+    check('Ventas en directo: guarda solo las coincidencias exactas sin graduar', /2 ventas nuevas guardadas/.test(live1) && saved.length === 2 && saved.every(r => r.condition === 'Sin graduar' && r.observation_type === 'sold_comp' && r.source_url) && JSON.parse(await page.evaluate(() => localStorage.getItem('cardvault_personal_market_refs'))).length === refsBefore + 2, live1.replace(/\n/g, ' | ').slice(0, 200));
+    await page.click('#priceFinderLive');
+    await page.waitForFunction(() => !document.getElementById('priceFinderLive').disabled, null, { timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(200);
+    const live2 = await page.locator('#priceFinderResult').innerText();
+    check('Ventas en directo: repetir la búsqueda no duplica', !/guardada/.test(live2) && await page.evaluate(() => personalMarketRefs.length) === refsBefore + 2);
+    check('Ventas en directo: las ventas guardadas aparecen en la evolución de la carta', await page.evaluate(k => cvPriceHistory.salePoints(cards.find(c => key(c) === k)).filter(p => p.mine && /130point/.test(p.source)).length === 2, await page.evaluate(() => key(priceFinderCard))));
+    check('Inventario intacto tras guardar ventas', after === await page.evaluate(() => globalInventoryRecords().map(x => x.id + ':' + x.marketValue).sort().join(',')));
     check('Sin errores JavaScript', errors.length === 0, errors.join(' | '));
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
