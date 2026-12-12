@@ -485,7 +485,7 @@ body{background:linear-gradient(180deg,#edf2f8 0,#f7f8fa 280px,var(--bg) 100%)!i
 .more-menu button:hover{background:#eef3f8}
 .card,.collection-card{background:#fff!important;border-color:#dce3ec!important;box-shadow:0 3px 12px rgba(27,45,68,.04)}
 .cardphoto,.collection-thumb,.modalphoto{background:#f1f4f7!important;border-color:#dce3ec!important}
-.photo-placeholder,.collection-thumb-empty{background:#f4f6f9!important;border-color:#d4dde7!important;color:#758399!important}
+.photo-placeholder,.collection-thumb-empty{background:#f4f6f9!important;border-color:#d4dde7!important;color:#5b6879!important}
 .tag{color:#8b5a0b;border-color:#ead9b8;background:#fff9ed}
 .code{color:#245fa8}
 .team,.source,.stat small{color:#69788c!important}
@@ -1141,7 +1141,7 @@ html body .cv-card-modal{padding:14px!important;max-width:560px}
 .cv-card-info h2{font-family:var(--cv-display);font-size:20px!important;line-height:1.2;margin:0 0 6px!important}
 html body .cv-card-info #modalMeta{display:block;background:none!important;border:0!important;padding:0!important;margin:0 0 6px!important;font-size:13px;color:var(--cv-muted)!important}
 .cv-card-owned{margin:0;font-size:13px;font-weight:600;color:var(--cv-muted)}
-.cv-card-owned.is-owned{color:var(--cv-good)}
+.cv-card-owned.is-owned{color:#256840}
 .cv-card-modal .card-modal-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
 .cv-card-modal .card-modal-actions .btn{font-size:13px!important;text-transform:none}
 .cv-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin:8px 0 10px;border:1px solid var(--cv-line);border-radius:10px;background:var(--cv-surface)}
@@ -1263,3 +1263,4 @@ button.cv-panel-tile{cursor:pointer}
 .cv-panel-sale{display:grid;grid-template-columns:1fr auto;gap:0 8px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;color:inherit;padding:7px 0;cursor:pointer;font:inherit}
 .cv-panel-sale small{grid-column:1/-1;color:var(--muted);font-size:11px}
 .cv-panel-tile:focus-visible,.cv-panel-sale:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
