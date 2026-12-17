@@ -207,6 +207,36 @@ async function newPage(browser, init, cloud) {
         await ctx.close();
       }
     }
+    // 9. Añadir cartas desde archivo: solo suma, conserva todo lo anterior y no duplica.
+    {
+      const X = '11111111-1111-4111-8111-111111111111', Y = '22222222-2222-4222-8222-222222222222';
+      const seed = `if (!sessionStorage.a) { sessionStorage.a = 1; localStorage.setItem('sc_multi_collection_state_v1', JSON.stringify({ '${L}': { prices: { 'Base|1|Jugador Ficticio 1': 9 }, favs: [], sales: {}, watch: {}, collectionItems: [{ id: 'orig-L', cardKey: 'Base|1|Jugador Ficticio 1', variant: 'Base', qty: 2 }] }, '${X}': { prices: {}, favs: [], sales: {}, watch: {}, collectionItems: [{ id: 'orig-X', cardKey: 'Base|5|Otro Ficticio', variant: 'Base', qty: 1 }] } })); localStorage.setItem('sc_active_collection_id', '${L}'); }`;
+      const file = { type: 'cardvault-add-items', version: 1, items: [
+        { importId: 't-1', collectionId: L, cardKey: 'Base|2|Jugador Ficticio 2', variant: 'Base', qty: 1, unitCost: 3.5, label: 'Ficticia 2' },
+        { importId: 't-2', collectionId: X, cardKey: 'Base|6|Otro Ficticio', variant: 'Refractor', qty: 1, unitCost: 1.25, label: 'Ficticia 6' },
+        { importId: 't-3', collectionId: Y, cardKey: 'Base|7|Nuevo Ficticio', variant: 'Base', qty: 1, unitCost: 2, label: 'Ficticia 7' } ] };
+      const { page, errors, ctx, dialogs } = await newPage(browser, seed);
+      const add = () => page.evaluate(async d => {
+        const input = document.querySelector('input[type=file][onchange^="addItemsFromFile"]');
+        const dt = new DataTransfer(); dt.items.add(new File([JSON.stringify(d)], 'a.json')); input.files = dt.files;
+        addItemsFromFile({ target: input }); await new Promise(r => setTimeout(r, 1500));
+      }, file);
+      const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('sc_multi_collection_state_v1')));
+      await add();
+      let st = await state();
+      const ids = c => (st[c]?.collectionItems || []).map(i => i.id + ':' + (i.importId || ''));
+      check('Añadir: se conservan las copias que ya había', ids(L).some(x => x.startsWith('orig-L')) && ids(X).some(x => x.startsWith('orig-X')) && st[L].prices['Base|1|Jugador Ficticio 1'] === 9, JSON.stringify(st).slice(0, 300));
+      check('Añadir: se suman las nuevas en cada colección', ids(L).some(x => x.endsWith(':t-1')) && ids(X).some(x => x.endsWith(':t-2')) && ids(Y).some(x => x.endsWith(':t-3')), [ids(L), ids(X), ids(Y)].join(' / '));
+      check('Añadir: guarda el precio pagado', st[L].collectionItems.find(i => i.importId === 't-1')?.unitCost === 3.5);
+      await add();
+      st = await state();
+      check('Añadir: el mismo archivo dos veces no duplica', st[L].collectionItems.length === 2 && st[X].collectionItems.length === 2 && st[Y].collectionItems.length === 1 && dialogs.some(m => /ya estaban añadidas/.test(m)), JSON.stringify(st).slice(0, 300));
+      await page.evaluate(async () => { const input = document.querySelector('input[type=file][onchange^="addItemsFromFile"]'); const dt = new DataTransfer(); dt.items.add(new File([JSON.stringify({ version: 4, collectionStateStore: {} })], 'b.json')); input.files = dt.files; addItemsFromFile({ target: input }); await new Promise(r => setTimeout(r, 800)); });
+      st = await state();
+      check('Añadir: un backup completo no se usa aquí y no borra nada', st[L].collectionItems.length === 2 && dialogs.some(m => /No se ha añadido nada/.test(m)));
+      check('Añadir: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
