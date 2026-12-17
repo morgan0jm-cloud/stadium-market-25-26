@@ -361,7 +361,7 @@ function deleteSale(id){id=decodeURIComponent(String(id));const sale=(sales[curr
 function marketUrlIsCardSpecific(url){try{const u=new URL(url);return /\/(kort|card|item|product)\//i.test(u.pathname)}catch{return false}}
 function renderMarket(){
  const heading=document.getElementById('marketHeading');
- if(heading)heading.textContent='Mercado y precios · '+(activeCollection().product_line||activeCollection().name)+' · '+(activeCollection().season||'');
+ if(heading)heading.textContent='Mis registros de precios · '+(activeCollection().product_line||activeCollection().name)+' · '+(activeCollection().season||'');
  const sourceLinks=document.getElementById('stadiumOnlyMarketLinks');if(sourceLinks)sourceLinks.style.display=activeCollectionId===LEGACY_COLLECTION_ID?'block':'none';
  const all=Object.entries(marketObservationMap).flatMap(([k,rows])=>rows.map(r=>({k,...r,personal:false}))).concat(personalMarketRefs.filter(r=>r.collectionId===activeCollectionId).map(r=>({k:key(cards.find(c=>key(c)===r.cardKey)||{section:'',code:'',name:''}),...r,source_name:r.source_name||'Referencia manual',source_url:r.source_url||'',sale_date:r.sale_date,price:r.price,currency:r.currency,sample_count:r.sample_count,variant:r.variant,condition:r.condition||'Sin graduar',notes:r.notes,observation_type:r.observation_type,personal:true}))).sort((a,b)=>(b.sale_date||'').localeCompare(a.sale_date||''));
  const direct=all.filter(r=>marketUrlIsCardSpecific(r.source_url));
@@ -888,7 +888,7 @@ async function priceFinderLiveSales(ev,attempt){attempt=typeof attempt==="number
  finally{button.disabled=false;button.textContent='Buscar ventas y precios'}
 }
 document.getElementById('priceFinderAnalyse')?.addEventListener('click',runPriceFinder);
-document.getElementById('priceFinderLive')?.addEventListener('click',priceFinderLiveSales);document.getElementById('priceFinderResult')?.addEventListener('click',e=>{if(e.target.closest('[data-pf-retry]'))priceFinderLiveSales()});
+document.getElementById('priceFinderLive')?.addEventListener('click',priceFinderLiveSales);document.addEventListener('click',e=>{const b=e.target.closest('[data-go-view]');if(b){e.preventDefault();setActiveView(b.dataset.goView)}});document.getElementById('priceFinderResult')?.addEventListener('click',e=>{if(e.target.closest('[data-pf-retry]'))priceFinderLiveSales()});
 document.getElementById('priceFinderClear')?.addEventListener('click',clearPriceFinder);
 document.getElementById('priceFinderSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){const box=document.getElementById('priceFinderSuggestions');if(!box.hidden&&box._matches?.length){priceFinderPick(box._matches[0])}else runPriceFinder()}});
 
