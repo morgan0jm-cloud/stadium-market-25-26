@@ -1266,3 +1266,4 @@ button.cv-panel-tile{cursor:pointer}
 
 .linklike{background:none;border:0;padding:0;font:inherit;color:var(--cv-accent,#0f6e6e);text-decoration:underline;cursor:pointer}
 .cv-corrupt-banner{border:2px solid #965812!important;background:#fff6e8!important;color:#3a2a10}.cv-corrupt-banner b{color:#7a4510}
+.cv-notice-actions{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0}

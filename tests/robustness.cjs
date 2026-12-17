@@ -37,6 +37,7 @@ const FAKE_SUPABASE = `(function(){
   }; } };
 })();`;
 
+const flags = { marketFail: false, cardsFail: false };
 const bigCards = Array.from({ length: 1138 }, (_, i) => ({ id: 'big-' + i, collection_id: L, card_number: String(i + 1), player_name: 'Jugador Ficticio ' + (i + 1), team_name: 'Test FC', subset: 'Base' }));
 
 async function newPage(browser, init, cloud) {
@@ -46,6 +47,8 @@ async function newPage(browser, init, cloud) {
   await ctx.route(/supabase\.co/, r => {
     const u = decodeURIComponent(r.request().url());
     if (u.includes('/collections?')) return r.fulfill({ json: [{ id: L, name: 'Test Collection', season: '2025/26' }] });
+    if (u.includes('/market_observations?') && flags.marketFail) return r.fulfill({ status: 500, json: { message: 'fallo simulado' } });
+    if (u.includes('/cards?') && flags.cardsFail) return r.fulfill({ status: 503, json: { message: 'sin conexión simulada' } });
     if (u.includes('/cards?')) {
       const off = Number((u.match(/[?&]offset=(\d+)/) || [])[1] || 0), lim = Number((u.match(/[?&]limit=(\d+)/) || [])[1] || 1000);
       return r.fulfill({ json: bigCards.slice(off, off + Math.min(lim, 1000)) }); // como Supabase: nunca más de 1.000
@@ -53,13 +56,13 @@ async function newPage(browser, init, cloud) {
     return r.fulfill({ json: [] });
   });
   const page = await ctx.newPage();
-  const errors = [];
+  const errors = [], dialogs = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('dialog', d => d.accept());
+  page.on('dialog', d => { dialogs.push(d.message()); return page.__policy ? page.__policy(d) : d.accept(); });
   if (init) await page.addInitScript(init);
   await page.goto(BASE + '/');
   await page.waitForTimeout(2500);
-  return { page, errors, ctx };
+  return { page, errors, ctx, dialogs };
 }
 
 (async () => {
@@ -143,7 +146,7 @@ async function newPage(browser, init, cloud) {
         const { page, errors, ctx } = await newPage(browser, seed(known), true);
         await page.evaluate(() => { collectionItems.push({ id: 'cloud-1', cardKey: key(cards[0]), variant: 'Base', qty: 1 }); persist(); });
         await page.waitForTimeout(3000);
-        const r = await page.evaluate(() => ({ writes: window.__cloud.writes, payload: window.__cloud.row.payload, msg: document.getElementById('cloudMessage')?.textContent || '', auto: localStorage.getItem('cardvault_cloud_autosync_v1'), known: localStorage.getItem('cardvault_cloud_known_version_v1') }));
+        const r = await page.evaluate(() => ({ writes: window.__cloud.writes, payload: window.__cloud.row.payload, msg: document.getElementById('cloudMessage')?.textContent || '', banner: document.getElementById('cvSyncAlert')?.innerText || '', auto: localStorage.getItem('cardvault_cloud_autosync_v1'), known: localStorage.getItem('cardvault_cloud_known_version_v1') }));
         await ctx.close();
         return { r, errors };
       };
@@ -153,7 +156,56 @@ async function newPage(browser, init, cloud) {
       check('Nube: copia más nueva de otro dispositivo → pausa sin sobrescribir', stale.r.writes === 0 && stale.r.payload.otro === 'dispositivo' && /pausada/.test(stale.r.msg), JSON.stringify(stale.r).slice(0, 200));
       const same = await run(T1);
       check('Nube: copia conocida → se sincroniza y se recuerda la nueva versión', same.r.writes >= 1 && !same.r.payload.otro && same.r.known && same.r.known !== T1, JSON.stringify(same.r).slice(0, 200));
+      check('Nube: la pausa se avisa fuera del panel Datos', /pausada/.test(unknown.r.banner) && /Abrir Datos/.test(unknown.r.banner), unknown.r.banner);
+      check('Nube: si todo va bien no hay aviso', same.r.banner === '', same.r.banner);
       check('Nube: sin errores JavaScript', [unknown, stale, same].every(x => x.errors.length === 0), [unknown, stale, same].map(x => x.errors.join(' | ')).join(' / '));
+    }
+    // 7. Precios de referencia que no cargan: aviso con reintento en lugar de «sin precio» en silencio.
+    {
+      flags.marketFail = true;
+      const { page, errors, ctx } = await newPage(browser);
+      check('Precios: el fallo de carga se avisa', /No se han podido cargar los precios/.test(await page.locator('#cvPriceAlert').innerText().catch(() => '')));
+      flags.marketFail = false;
+      await page.click('#cvPriceAlert [data-notice-action="0"]');
+      await page.waitForTimeout(1500);
+      check('Precios: al reintentar con éxito el aviso desaparece', await page.locator('#cvPriceAlert').count() === 0);
+      check('Precios: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // 8. Importar backup: se guarda al momento aunque el catálogo no cargue, y no se sigue sin punto de recuperación.
+    {
+      const seedItems = () => { if (!sessionStorage.i) { sessionStorage.i = 1; localStorage.setItem('sc_collection_items', JSON.stringify([{ id: 'orig-1', cardKey: 'Base|1|Jugador Ficticio 1', variant: 'Base', qty: 1 }])); } };
+      const backup = { version: 4, exported_at: '2026-12-10', activeCollectionId: L, collectionStateStore: { [L]: { prices: {}, favs: [], sales: {}, watch: {}, collectionItems: [{ id: 'imp-1', cardKey: 'Base|2|Jugador Ficticio 2', variant: 'Base', qty: 3 }] } } };
+      const importFile = (page, data) => page.evaluate(async d => {
+        const file = new File([JSON.stringify(d)], 'b.json', { type: 'application/json' });
+        const input = document.querySelector('input[type=file][accept=".json"]');
+        const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+        importJSON({ target: input });
+        await new Promise(r => setTimeout(r, 2500));
+      }, data);
+      const stored = page => page.evaluate(() => { const s = JSON.parse(localStorage.getItem('sc_multi_collection_state_v1') || '{}'); return Object.values(s).flatMap(x => (x.collectionItems || []).map(i => i.id)); });
+      {
+        const { page, errors, ctx, dialogs } = await newPage(browser, seedItems);
+        await page.evaluate(() => { window.CardVaultSafety.snapshotChecked = async () => ({ ok: false }); });
+        page.__policy = d => /punto de recuperación/.test(d.message()) ? d.dismiss() : d.accept();
+        await importFile(page, backup);
+        const ids = await stored(page);
+        check('Importar: sin punto de recuperación se pregunta antes', dialogs.some(m => /punto de recuperación/.test(m)), dialogs.join(' | '));
+        check('Importar: si se cancela, los datos no cambian', ids.includes('orig-1') && !ids.includes('imp-1'), ids.join(','));
+        check('Importar (cancelado): sin errores JavaScript', errors.length === 0, errors.join(' | '));
+        await ctx.close();
+      }
+      {
+        const { page, errors, ctx, dialogs } = await newPage(browser, seedItems);
+        flags.cardsFail = true;
+        await importFile(page, backup);
+        flags.cardsFail = false;
+        const ids = await stored(page);
+        check('Importar: con el catálogo caído los datos importados quedan guardados', ids.includes('imp-1'), ids.join(','));
+        check('Importar: el mensaje no dice que falló la importación', dialogs.some(m => /importado y guardado/.test(m)) && !dialogs.some(m => /No se ha importado/.test(m)), dialogs.join(' | '));
+        check('Importar (sin catálogo): sin errores JavaScript', errors.length === 0, errors.join(' | '));
+        await ctx.close();
+      }
     }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;

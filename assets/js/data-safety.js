@@ -36,6 +36,14 @@
   const snap={id:at+'-'+Math.random().toString(36).slice(2,8),at,reason:String(reason||'manual'),fingerprint:fingerprint(raw),bytes:Object.values(raw).reduce((n,v)=>n+v.length,0),raw};
   return writeSnapshot(snap).catch(e=>{console.warn('CardVault: no se pudo guardar el punto de recuperación',e);return null});
  }
+ // Igual que snapshot, pero dice si el punto de recuperación quedó guardado (ok=false solo si había inventario y falló).
+ async function snapshotChecked(reason){
+  const raw=readRaw();
+  if(!hasInventory(raw))return {ok:true,snap:null,empty:true};
+  const at=new Date().toISOString();
+  const snap={id:at+'-'+Math.random().toString(36).slice(2,8),at,reason:String(reason||'manual'),fingerprint:fingerprint(raw),bytes:Object.values(raw).reduce((n,v)=>n+v.length,0),raw};
+  try{return {ok:true,snap:await writeSnapshot(snap)}}catch(e){console.warn('CardVault: no se pudo guardar el punto de recuperación',e);return {ok:false,error:e}}
+ }
  function backupPayload(snap){
   const parse=(k,fallback,check)=>{try{const v=JSON.parse(snap.raw[k]);return check(v)?v:fallback}catch(e){return fallback}};
   const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -97,6 +105,6 @@
  function markBackup(kind){try{localStorage.setItem(BACKUP_KEY,JSON.stringify({at:new Date().toISOString(),kind:String(kind||''),fp:inventoryFingerprint()}))}catch(e){}}
  function backupStatus(){const fp=inventoryFingerprint();if(!fp)return {needed:false};let last=null;try{last=JSON.parse(localStorage.getItem(BACKUP_KEY)||'null')}catch(e){}return {needed:!last||last.fp!==fp,last}}
  function storageWritable(){try{const k='cardvault_write_test';localStorage.setItem(k,'1');localStorage.removeItem(k);return true}catch(e){return false}}
- window.CardVaultSafety={snapshot,listSnapshots,downloadSnapshot,renderRecoveryList,backupPayload,DATA_KEYS,markBackup,backupStatus,storageWritable};
+ window.CardVaultSafety={snapshot,snapshotChecked,listSnapshots,downloadSnapshot,renderRecoveryList,backupPayload,DATA_KEYS,markBackup,backupStatus,storageWritable};
  window.cardVaultBootSnapshot=snapshot('al abrir la app');
 })();
