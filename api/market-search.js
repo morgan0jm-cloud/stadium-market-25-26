@@ -58,7 +58,7 @@ export default async function handler(req, res) {
       price: Number(r.sold_price ?? r.price ?? r.sale_price),
       currency: String(r.currency || r.sold_currency || "").toUpperCase(),
       soldAt: r.sold_at || r.sale_date || r.date || null,
-      url: r.url || r.link || r.item_url || null,
+      url: /^https?:\/\//i.test(String(r.url || r.link || r.item_url || "")) ? String(r.url || r.link || r.item_url) : null,
       marketplace: r.marketplace_label || r.marketplace || "Fuente externa",
       saleType: r.sale_type || null,
       listPrice: Number.isFinite(Number(r.list_price)) ? Number(r.list_price) : null,

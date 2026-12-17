@@ -1265,3 +1265,4 @@ button.cv-panel-tile{cursor:pointer}
 .cv-panel-tile:focus-visible,.cv-panel-sale:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
 .linklike{background:none;border:0;padding:0;font:inherit;color:var(--cv-accent,#0f6e6e);text-decoration:underline;cursor:pointer}
+.cv-corrupt-banner{border:2px solid #965812!important;background:#fff6e8!important;color:#3a2a10}.cv-corrupt-banner b{color:#7a4510}

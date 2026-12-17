@@ -1,0 +1,112 @@
+// Robustez: datos guardados dañados, almacenamiento lleno, catálogos de más de 1.000 cartas,
+// fallos del buscador de ventas y enlaces peligrosos. Solo datos ficticios; red externa bloqueada.
+const { chromium } = require('playwright');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+const BASE = process.env.CARDVAULT_URL || 'http://127.0.0.1:4173';
+const L = '9a79ed29-a28a-4ce4-9c22-684574d47ff8';
+const results = [];
+function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'OK   ' : 'FAIL ') + name + (ok || !detail ? '' : ' · ' + detail)); }
+
+const bigCards = Array.from({ length: 1138 }, (_, i) => ({ id: 'big-' + i, collection_id: L, card_number: String(i + 1), player_name: 'Jugador Ficticio ' + (i + 1), team_name: 'Test FC', subset: 'Base' }));
+
+async function newPage(browser, init) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.route(u => !u.toString().startsWith(BASE), r => r.abort());
+  await ctx.route(/supabase\.co/, r => {
+    const u = decodeURIComponent(r.request().url());
+    if (u.includes('/collections?')) return r.fulfill({ json: [{ id: L, name: 'Test Collection', season: '2025/26' }] });
+    if (u.includes('/cards?')) {
+      const off = Number((u.match(/[?&]offset=(\d+)/) || [])[1] || 0), lim = Number((u.match(/[?&]limit=(\d+)/) || [])[1] || 1000);
+      return r.fulfill({ json: bigCards.slice(off, off + Math.min(lim, 1000)) }); // como Supabase: nunca más de 1.000
+    }
+    return r.fulfill({ json: [] });
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('dialog', d => d.accept());
+  if (init) await page.addInitScript(init);
+  await page.goto(BASE + '/');
+  await page.waitForTimeout(2500);
+  return { page, errors, ctx };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    // 1. Un dato guardado ilegible ya no deja la app en blanco y se aparta sin borrarlo.
+    {
+      const { page, errors, ctx } = await newPage(browser, () => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.setItem('sc_prices', '{roto'); localStorage.setItem('sc_favs', 'null'); } });
+      check('Dato dañado: la app arranca y muestra cartas', await page.locator('#cards > *').count() > 0);
+      check('Dato dañado: aviso visible', /estaban dañados/.test(await page.locator('.cv-corrupt-banner').first().innerText().catch(() => '')));
+      check('Dato dañado: se conserva el texto original aparte', await page.evaluate(() => localStorage.getItem('cardvault_corrupt_sc_prices')) === '{roto');
+      check('Dato dañado: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // 2. Catálogo de 1.138 cartas: se cargan todas aunque Supabase devuelva 1.000 por petición.
+    {
+      const { page, errors, ctx } = await newPage(browser);
+      const n = await page.evaluate(() => cards.length);
+      check('Catálogo grande: se cargan las 1.138 cartas', n === 1138, String(n));
+      // 3. Almacenamiento lleno: aviso visible en lugar de perder el cambio en silencio.
+      await page.evaluate(() => { const orig = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/^sc_/.test(k)) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } return orig.call(this, k, v); }; collectionItems.push({ id: 'q-1', cardKey: key(cards[0]), variant: 'Base', qty: 1 }); persist(); });
+      check('Almacenamiento lleno: aviso visible', /No se ha podido guardar/.test(await page.locator('#cvStorageAlert').innerText().catch(() => '')));
+      check('Almacenamiento lleno: la app sigue funcionando', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // 4. Buscador de ventas: fallos en español, reintento solo cuando la fuente arranca, sin guardar nada.
+    {
+      const { page, errors, ctx } = await newPage(browser);
+      let calls = 0, mode = 'warm';
+      await page.route('**/api/market-search', r => {
+        calls++;
+        if (mode === 'warm') return r.fulfill({ status: 503, json: { ok: false, code: 'UPSTREAM_WARMING', error: 'La fuente de ventas se está iniciando. Vuelve a intentarlo en unos segundos.' } });
+        if (mode === 'limit') return r.fulfill({ status: 429, json: { ok: false, code: 'UPSTREAM_RATE_LIMIT', error: 'La fuente de ventas ha alcanzado su límite de consultas. Inténtalo más tarde.' } });
+        return r.fulfill({ json: { ok: true, sales: [{ title: 'Venta con enlace peligroso', price: 5, currency: 'EUR', soldAt: '2026-12-01', url: 'javascript:alert(1)', marketplace: 'eBay' }] } });
+      });
+      await page.evaluate(() => setActiveView('pricefinder'));
+      await page.fill('#priceFinderSearch', 'Jugador Ficticio');
+      const before = await page.evaluate(() => personalMarketRefs.length);
+      await page.click('#priceFinderLive');
+      await page.waitForTimeout(7500);
+      check('Ventas: la fuente arrancando se reintenta una sola vez', calls === 2, String(calls));
+      check('Ventas: el botón vuelve a estar activo', !(await page.locator('#priceFinderLive').isDisabled()));
+      mode = 'limit'; calls = 0;
+      await page.click('#priceFinderLive');
+      await page.waitForTimeout(800);
+      const txt = await page.locator('#priceFinderResult').innerText();
+      check('Ventas: límite de la fuente en español y sin reintento', calls === 1 && /límite de consultas/.test(txt), txt.slice(0, 120));
+      mode = 'ok';
+      await page.click('#priceFinderLive');
+      await page.waitForTimeout(800);
+      check('Ventas: un enlace javascript: no se convierte en enlace', await page.locator('#priceFinderResult a[href^="javascript"]').count() === 0);
+      check('Ventas: sin carta seleccionada no se guarda nada', await page.evaluate(() => personalMarketRefs.length) === before);
+      check('Ventas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // 5. El proxy no deja pasar enlaces que no sean http(s) ni gasta cupo cuando la fuente falla.
+    {
+      process.env.REEFAPI_API_KEY = 'dummy-test-key';
+      const mod = await import(pathToFileURL(path.join(__dirname, '..', 'api', 'market-search.js')).href);
+      const handler = mod.default;
+      const call = async (body, upstream) => {
+        global.fetch = async () => upstream;
+        let status = 0, json = null;
+        const res = { setHeader() {}, status(s) { status = s; return this; }, json(j) { json = j; return this; } };
+        await handler({ method: 'POST', body, headers: { 'x-forwarded-for': '10.0.0.' + Math.random() }, socket: {} }, res);
+        return { status, json };
+      };
+      const ok = await call({ query: 'jugador ficticio uno' }, { ok: true, status: 200, json: async () => ({ data: [{ title: 'A', price: 3, currency: 'EUR', url: 'javascript:alert(1)' }, { title: 'B', price: 4, currency: 'EUR', url: 'https://example.com/b' }] }) });
+      check('Proxy: descarta enlaces que no son http(s)', ok.status === 200 && ok.json.sales[0].url === null && ok.json.sales[1].url === 'https://example.com/b', JSON.stringify(ok.json));
+      check('Proxy: nunca devuelve la clave', !JSON.stringify(ok.json).includes('dummy-test-key'));
+      const warm = await call({ query: 'jugador ficticio dos' }, { ok: false, status: 503, json: async () => ({ ok: false, error: { message: "'130point' is warming up — retry shortly" } }) });
+      check('Proxy: fuente arrancando → 503 en español', warm.status === 503 && warm.json.code === 'UPSTREAM_WARMING' && /iniciando/.test(warm.json.error), JSON.stringify(warm.json));
+      const bad = await call({ query: 'ab' }, null);
+      check('Proxy: búsqueda demasiado corta → 400', bad.status === 400);
+    }
+  } finally { await browser.close(); }
+  const ok = results.filter(Boolean).length;
+  console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
+  process.exit(ok === results.length ? 0 : 1);
+})();
