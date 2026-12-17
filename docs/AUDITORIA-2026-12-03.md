@@ -223,3 +223,14 @@ Fuente: PDFs oficiales aportados por el propietario.
   - Frozenfractor (la fuente muestra «/-5», que no es válido).
 - **Verificado con el rol anon:** Bellingham #64 Blue Refractor /150; Doku PP-7, 19 paralelos; Williams-Barnett BU-LWB, 11 paralelos. Coinciden con las capturas de la web.
 - La tabla temporal `stadium_market._tca_stage` se creó y se borró. No se tocó el esquema `public`.
+
+## Actualización 2026-12-17 (autorizada por el usuario)
+
+Cambios en `stadium_market` (migración `stadium_market_search_trgm_and_cleanup`):
+
+- Extensión `pg_trgm` en el esquema `extensions` e índices GIN trigram `cards_player_name_trgm_idx` y `cards_card_number_trgm_idx`. Una búsqueda `ilike '%yamal%'` sobre las 63.972 cartas pasa de unos 2,97 s (recorrido completo) a unos 0,36 s (índice).
+- Borrado `user_card_photos_user_id_idx`: lo cubre `user_card_photos_user_card_created_idx (user_id, card_id, created_at)`.
+- Borrada la restricción `collections_name_season_region_key`. La regla `(name, season)` sigue activa y es más estricta, así que lo permitido no cambia. Si algún día hay que tener la misma colección en varias regiones, habrá que sustituir `(name, season)` por `(name, season, region)`. Esto corrige el punto 5 de arriba.
+- `NOT NULL` en `cards.subset`, `market_observations.sale_date` y `collections.season`, que no tenían ningún valor vacío.
+
+No se borró ni se cambió ningún dato.
