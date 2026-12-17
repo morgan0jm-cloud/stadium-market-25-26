@@ -8,11 +8,41 @@ const L = '9a79ed29-a28a-4ce4-9c22-684574d47ff8';
 const results = [];
 function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'OK   ' : 'FAIL ') + name + (ok || !detail ? '' : ' · ' + detail)); }
 
+
+// Supabase falso (en memoria) para probar la sincronización con la nube sin tocar ningún servicio real.
+const FAKE_SUPABASE = `(function(){
+  const cloud = window.__cloud = window.__cloud || { row: null, writes: 0 };
+  function builder(){
+    const q = { op: 'select', filters: [], body: null };
+    const exec = () => {
+      const match = r => r && q.filters.every(([k, v]) => String(r[k]) === String(v));
+      if (q.op === 'select') return { data: cloud.row && match(cloud.row) ? { updated_at: cloud.row.updated_at, payload: cloud.row.payload } : null, error: null };
+      if (q.op === 'update') { if (match(cloud.row)) { Object.assign(cloud.row, q.body); cloud.writes++; return { data: [{ updated_at: cloud.row.updated_at }], error: null }; } return { data: [], error: null }; }
+      if (q.op === 'insert') { if (cloud.row) return { data: null, error: { message: 'duplicado' } }; cloud.row = Object.assign({}, q.body); cloud.writes++; return { data: [{ updated_at: cloud.row.updated_at }], error: null }; }
+      if (q.op === 'upsert') { cloud.row = Object.assign({}, q.body); cloud.writes++; return { data: null, error: null }; }
+    };
+    const b = {
+      select(){ return b; }, eq(k, v){ q.filters.push([k, v]); return b; }, order(){ return b; }, limit(){ return b; },
+      update(o){ q.op = 'update'; q.body = o; return b; }, insert(o){ q.op = 'insert'; q.body = o; return b; }, upsert(o){ q.op = 'upsert'; q.body = o; return b; },
+      maybeSingle(){ return Promise.resolve(exec()); }, then(res, rej){ return Promise.resolve(exec()).then(res, rej); }
+    };
+    return b;
+  }
+  const db = { from: () => builder() };
+  const user = { id: 'u-test', email: 'prueba@example.com' };
+  window.supabase = { createClient(){ return {
+    schema: () => db, from: () => builder(),
+    auth: { getSession: async () => ({ data: { session: { user } }, error: null }), onAuthStateChange(){ return { data: { subscription: { unsubscribe(){} } } }; }, signInWithOtp: async () => ({}), signOut: async () => ({}) },
+    storage: { from: () => ({ list: async () => ({ data: [], error: null }) }) }
+  }; } };
+})();`;
+
 const bigCards = Array.from({ length: 1138 }, (_, i) => ({ id: 'big-' + i, collection_id: L, card_number: String(i + 1), player_name: 'Jugador Ficticio ' + (i + 1), team_name: 'Test FC', subset: 'Base' }));
 
-async function newPage(browser, init) {
+async function newPage(browser, init, cloud) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.route(u => !u.toString().startsWith(BASE), r => r.abort());
+  if (cloud) await ctx.route(/cdn\.jsdelivr\.net\/npm\/@supabase/, r => r.fulfill({ contentType: 'application/javascript', body: FAKE_SUPABASE }));
   await ctx.route(/supabase\.co/, r => {
     const u = decodeURIComponent(r.request().url());
     if (u.includes('/collections?')) return r.fulfill({ json: [{ id: L, name: 'Test Collection', season: '2025/26' }] });
@@ -104,6 +134,26 @@ async function newPage(browser, init) {
       check('Proxy: fuente arrancando → 503 en español', warm.status === 503 && warm.json.code === 'UPSTREAM_WARMING' && /iniciando/.test(warm.json.error), JSON.stringify(warm.json));
       const bad = await call({ query: 'ab' }, null);
       check('Proxy: búsqueda demasiado corta → 400', bad.status === 400);
+    }
+    // 6. Sincronización con la nube: nunca sobrescribe una copia que este dispositivo no conoce.
+    {
+      const T1 = '2026-12-01T10:00:00.000Z';
+      const seed = (known) => `window.__cloud = window.__cloud || { row: { user_id: 'u-test', payload: { otro: 'dispositivo' }, updated_at: '${T1}' }, writes: 0 }; if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem('cardvault_cloud_autosync_v1', '1'); ${known ? `localStorage.setItem('cardvault_cloud_known_version_v1', '${known}');` : ''} }`;
+      const run = async (known) => {
+        const { page, errors, ctx } = await newPage(browser, seed(known), true);
+        await page.evaluate(() => { collectionItems.push({ id: 'cloud-1', cardKey: key(cards[0]), variant: 'Base', qty: 1 }); persist(); });
+        await page.waitForTimeout(3000);
+        const r = await page.evaluate(() => ({ writes: window.__cloud.writes, payload: window.__cloud.row.payload, msg: document.getElementById('cloudMessage')?.textContent || '', auto: localStorage.getItem('cardvault_cloud_autosync_v1'), known: localStorage.getItem('cardvault_cloud_known_version_v1') }));
+        await ctx.close();
+        return { r, errors };
+      };
+      const unknown = await run(null);
+      check('Nube: copia desconocida en la nube → pausa sin sobrescribir', unknown.r.writes === 0 && unknown.r.payload.otro === 'dispositivo' && /pausada/.test(unknown.r.msg) && unknown.r.auto === null, JSON.stringify(unknown.r).slice(0, 200));
+      const stale = await run('2026-11-01T10:00:00.000Z');
+      check('Nube: copia más nueva de otro dispositivo → pausa sin sobrescribir', stale.r.writes === 0 && stale.r.payload.otro === 'dispositivo' && /pausada/.test(stale.r.msg), JSON.stringify(stale.r).slice(0, 200));
+      const same = await run(T1);
+      check('Nube: copia conocida → se sincroniza y se recuerda la nueva versión', same.r.writes >= 1 && !same.r.payload.otro && same.r.known && same.r.known !== T1, JSON.stringify(same.r).slice(0, 200));
+      check('Nube: sin errores JavaScript', [unknown, stale, same].every(x => x.errors.length === 0), [unknown, stale, same].map(x => x.errors.join(' | ')).join(' / '));
     }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
