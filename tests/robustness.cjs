@@ -282,6 +282,12 @@ async function newPage(browser, init, cloud) {
       const visible = await page.$eval('#cardSoldPhotos', e => e.offsetHeight > 0);
       check('Fotos de ventas: visibles en la ficha sin cambiar de pestaña y en el hueco «Sin foto»', visible && art.includes('i.example.test/ok.jpg'), art.slice(0, 200));
       check('Fotos de ventas: no se guardan en el dispositivo', !stored.includes('i.example.test'));
+      await page.unroute(/i\.example\.test/); await page.route(/i\.example\.test/, r => r.abort());
+      await page.unroute(/\/api\/market-search/);
+      await page.route(/\/api\/market-search/, r => r.fulfill({ json: { ok: true, sales: [{ title: '2025-26 Topps Test Collection Jugador Ficticio 5 #5', price: 3, currency: 'EUR', url: 'https://www.ebay.com/itm/2', image: 'https://i.example.test/rota.jpg' }] } }));
+      await page.evaluate(() => loadCardSoldPhotos(encodeURIComponent('Base|5|Jugador Ficticio 5'), true)); await page.waitForTimeout(800);
+      const fallback = await page.$eval('#cardSoldPhotos', e => ({ links: [...e.querySelectorAll('.sold-photo-open')].map(a => a.href), warn: !!e.querySelector('.sold-photo-warning') }));
+      check('Fotos de ventas: si la foto no carga, se avisa y queda el enlace a la venta', fallback.warn && fallback.links.length === 1, JSON.stringify(fallback));
       check('Fotos de ventas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
