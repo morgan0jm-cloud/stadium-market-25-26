@@ -193,7 +193,7 @@ function soldPhotoMatches(c,sales){
  const name=norm(c.name),code=String(c.code||'').trim();
  const sm=String(col.season||'').match(/(20\d{2})\s*[/–-]\s*(\d{2,4})/);
  const seasonRe=sm?new RegExp(sm[1]+'\\s*[-/]\\s*(?:20)?'+sm[2].slice(-2)+'(?!\\d)|\\b'+sm[1]+'\\b','i'):null;
- const stop=new Set(['uefa','club','competitions','competition','champions','league','topps','the','edition','c','f','cf','soccer','football']);
+ const stop=new Set(['team','set','official','uefa','club','competitions','competition','champions','league','topps','the','edition','c','f','cf','soccer','football']);
  const product=String(col.product_line||col.name||'').replace(/^\d{4}\/\d{2}\s*/,'');
  const tokens=norm(product).split(' ').filter(t=>t&&!stop.has(t)&&!/^\d+$/.test(t));
  const esCode=code.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
