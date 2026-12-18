@@ -291,6 +291,23 @@ async function newPage(browser, init, cloud) {
       check('Fotos de ventas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 12. Fotos de ventas también en la hoja de copias que se abre al tocar una carta en «Colección».
+    {
+      const seed = `if (!sessionStorage.a) { sessionStorage.a = 1; localStorage.setItem('sc_multi_collection_state_v1', JSON.stringify({ '${L}': { prices: {}, favs: [], sales: {}, watch: {}, collectionItems: [{ id: 'c-5', cardKey: 'Base|5|Jugador Ficticio 5', variant: 'Base', qty: 1, unitCost: 2 }] } })); localStorage.setItem('sc_active_collection_id', '${L}'); }`;
+      const { page, errors, ctx } = await newPage(browser, seed);
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+      await page.route(/i\.example\.test/, r => r.fulfill({ contentType: 'image/png', body: png }));
+      await page.route(/\/api\/market-search/, r => r.fulfill({ json: { ok: true, sales: [{ title: '2025-26 Topps Test Collection Jugador Ficticio 5 #5', price: 3, currency: 'EUR', url: 'https://www.ebay.com/itm/5', image: 'https://i.example.test/hoja.jpg' }] } }));
+      await page.evaluate(() => setActiveView('collection')); await page.waitForTimeout(600);
+      await page.click('[data-cv-group]'); await page.waitForTimeout(400);
+      const btn = await page.$eval('#cvGroupSheet .card-sold-photos button', b => b.textContent).catch(() => '');
+      check('Colección: la hoja de copias muestra «Ver fotos de ventas»', /Ver fotos de ventas/.test(btn), btn);
+      await page.click('#cvGroupSheet .card-sold-photos button'); await page.waitForTimeout(800);
+      const imgs = await page.$$eval('#cvGroupSheet .card-sold-photos figure img', x => x.map(i => i.getAttribute('src')));
+      check('Colección: la hoja de copias carga la foto de la venta', imgs.length === 1 && imgs[0].includes('hoja.jpg'), imgs.join(' | '));
+      check('Colección (fotos): sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
