@@ -1274,3 +1274,5 @@ button.cv-panel-tile{cursor:pointer}
 label.btn,a.btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box}
 .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .btn-row>.btn{margin:0}
+
+.cv-relocate{display:grid;gap:8px;margin:8px 0}.cv-relocate .cv-nag{margin:0}.cv-misplaced{border-color:#c98a1a;background:#fff7e6}.cv-misplaced p{margin:0;font-size:13px}

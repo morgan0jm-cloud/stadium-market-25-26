@@ -308,6 +308,61 @@ async function newPage(browser, init, cloud) {
       check('Colección (fotos): sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 13. Copias guardadas en una colección donde su carta no existe: se detectan y se recolocan solo si su colección es inequívoca.
+    {
+      const X2 = 'aaaaaaaa-0000-4000-8000-000000000002';
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await ctx.route(u => !u.toString().startsWith(BASE), r => r.abort());
+      const card64 = { id: 'k64', collection_id: X2, card_number: '64', player_name: 'Otro Jugador', team_name: 'Test FC', subset: 'Base' };
+      await ctx.route(/supabase\.co/, r => {
+        const u = decodeURIComponent(r.request().url());
+        if (u.includes('/collections?')) return r.fulfill({ json: [{ id: L, name: 'Test Collection', season: '2025/26' }, { id: X2, name: 'Otra Colección', season: '2025/26' }] });
+        if (u.includes('/card_variants?id=eq.')) return r.fulfill({ json: [] });
+        if (u.includes('/card_variants?card_id=in.(k64')) return r.fulfill({ json: [{ id: 'v-blue', card_id: 'k64', variant_name: 'Blue Mini Diamonds Refractor' }] });
+        if (u.includes('/cards?player_name=eq.Otro Jugador')) return r.fulfill({ json: [card64] });
+        if (u.includes('/cards?player_name=')) return r.fulfill({ json: [] });
+        if (u.includes('/cards?collection_id=eq.' + X2)) return r.fulfill({ json: [card64] });
+        if (u.includes('/cards?')) { const off = Number((u.match(/[?&]offset=(\d+)/) || [])[1] || 0); return r.fulfill({ json: bigCards.slice(off, off + 1000) }); }
+        return r.fulfill({ json: [] });
+      });
+      const page = await ctx.newPage();
+      const errors = [], dialogs = [];
+      page.on('pageerror', e => errors.push(e.message));
+      page.on('dialog', d => { dialogs.push(d.message()); return d.accept(); });
+      await page.addInitScript(`if (!sessionStorage.a) { sessionStorage.a = 1; localStorage.setItem('sc_multi_collection_state_v1', JSON.stringify({ '${L}': { prices: { 'Base|64|Otro Jugador': { estimate: 20 } }, favs: [], sales: {}, watch: {}, collectionItems: [
+        { id: 'c-5', cardKey: 'Base|5|Jugador Ficticio 5', variant: 'Base', qty: 1, unitCost: 2 },
+        { id: 'o-64', cardKey: 'Base|64|Otro Jugador', variant: 'Blue Mini Diamonds Refractor', qty: 1, unitCost: 15, date: '2026-12-02', serialNumbers: ['76/150'], notes: 'nota', condition: 'Raw / sin graduar', saleStatus: 'En colección' },
+        { id: 'o-999', cardKey: 'Base|999|Nadie Existe', variant: 'Base', qty: 1, unitCost: 1 } ] } })); localStorage.setItem('sc_active_collection_id', '${L}'); }`);
+      await page.goto(BASE + '/'); await page.waitForTimeout(2500);
+      await page.evaluate(() => setActiveView('collection')); await page.waitForTimeout(1500);
+      const notice = await page.$eval('#cvRelocateNotice', e => e.hidden ? '' : e.innerText).catch(() => '');
+      check('Recolocar: avisa de la copia mal colocada y de la que no tiene colección', /1 copia\(s\) están guardadas/.test(notice) && /Nadie Existe #999/.test(notice), notice);
+      const gk = encodeURIComponent(L + '::Base|64|Otro Jugador');
+      await page.evaluate(k => openCollectionGroup(decodeURIComponent(k)), gk); await page.waitForTimeout(300);
+      const sheet = await page.$eval('#cvGroupSheet', e => ({ text: e.innerText, photos: !!e.querySelector('[data-sold-key]'), ficha: !!e.querySelector('[data-cv-card]') }));
+      check('Recolocar: la hoja explica a qué colección pertenece y no ofrece fotos ni ficha rotas', /Otra Colección/.test(sheet.text) && !sheet.photos && !sheet.ficha, JSON.stringify(sheet).slice(0, 300));
+      await page.evaluate(() => closeCollectionGroup());
+      await page.evaluate(l => openGlobalInventoryCard(l, encodeURIComponent('Base|999|Nadie Existe')), L); await page.waitForTimeout(800);
+      const view = await page.evaluate(() => !document.getElementById('collectionView').classList.contains('hide'));
+      check('Ver ficha de una carta inexistente: avisa y no salta a la primera pestaña', view && dialogs.some(d => /no existe en/.test(d)), dialogs.join(' | '));
+      await page.click('[data-cv-relocate]'); await page.waitForTimeout(2000);
+      const st = await page.evaluate(() => JSON.parse(localStorage.getItem('sc_multi_collection_state_v1')));
+      const L2 = Object.keys(st).filter(k => k !== 'aaaaaaaa-0000-4000-8000-000000000002');
+      const src = st[L] || st[L2[0]];
+      const moved = (st['aaaaaaaa-0000-4000-8000-000000000002']?.collectionItems || []).find(x => x.id === 'o-64');
+      check('Recolocar: la copia pasa a su colección conservando precio, fecha, numeración y notas', moved && moved.cardKey === 'Base|64|Otro Jugador' && moved.unitCost === 15 && moved.date === '2026-12-02' && moved.serialNumbers[0] === '76/150' && moved.notes === 'nota' && moved.variantId === 'v-blue' && moved.relocatedFrom, JSON.stringify(moved));
+      check('Recolocar: las demás copias se quedan donde estaban', src && src.collectionItems.map(x => x.id).sort().join(',') === 'c-5,o-999', JSON.stringify(src && src.collectionItems.map(x => x.id)));
+      check('Recolocar: la valoración se copia a su colección sin borrarla del origen', st['aaaaaaaa-0000-4000-8000-000000000002'].prices['Base|64|Otro Jugador'].estimate === 20 && src.prices['Base|64|Otro Jugador'].estimate === 20);
+      const snaps = await page.evaluate(() => CardVaultSafety.listSnapshots().then(l => l.map(x => x.reason)));
+      check('Recolocar: antes guarda un punto de recuperación', snaps.includes('antes de recolocar copias'), snaps.join(' | '));
+      const after = await page.$eval('#cvRelocateNotice', e => e.innerText).catch(() => '');
+      check('Recolocar: tras moverla ya no queda aviso de copia mal colocada', !/están guardadas/.test(after) && /Deshacer/.test(after), after);
+      await page.click('[data-cv-relocate-undo]'); await page.waitForTimeout(1500);
+      const undone = await page.evaluate(() => JSON.parse(localStorage.getItem('sc_multi_collection_state_v1')));
+      check('Recolocar: «Deshacer» deja todo como estaba', (undone[L] || undone[L2[0]]).collectionItems.some(x => x.id === 'o-64' && x.cardKey === 'Base|64|Otro Jugador') && !(undone['aaaaaaaa-0000-4000-8000-000000000002']?.collectionItems || []).some(x => x.id === 'o-64'));
+      check('Recolocar: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
