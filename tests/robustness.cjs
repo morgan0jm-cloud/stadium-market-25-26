@@ -256,6 +256,35 @@ async function newPage(browser, init, cloud) {
       check('Importar backup con archivo de cartas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 11. Fotos de ventas (130point) en la ficha: solo las de la carta exacta, con enlace, y sin guardar nada.
+    {
+      const { page, errors, ctx } = await newPage(browser);
+      let calls = 0;
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+      await page.route(/i\.example\.test/, r => r.fulfill({ contentType: 'image/png', body: png }));
+      await page.route(/\/api\/market-search/, r => { calls++; return r.fulfill({ json: { ok: true, sales: [
+        { title: '2025-26 Topps Test Collection Jugador Ficticio 5 #5', price: 3, currency: 'EUR', url: 'https://www.ebay.com/itm/1', image: 'https://i.example.test/ok.jpg' },
+        { title: '2025-26 Topps Test Collection Jugador Ficticio 5 #50', price: 3, currency: 'EUR', image: 'https://i.example.test/numero.jpg' },
+        { title: '2025-26 Topps Test Collection Jugador Ficticio 6 #5', price: 3, currency: 'EUR', image: 'https://i.example.test/jugador.jpg' },
+        { title: '2023-24 Topps Test Collection Jugador Ficticio 5 #5', price: 3, currency: 'EUR', image: 'https://i.example.test/temporada.jpg' },
+        { title: '2025-26 Topps Test Collection Jugador Ficticio 5 #5', price: 3, currency: 'EUR', image: 'http://i.example.test/inseguro.jpg' },
+        { title: '2025-26 Topps Test Collection Jugador Ficticio 5 #5 PSA 10', price: 9, currency: 'EUR', image: null } ] } }); });
+      await page.evaluate(() => openCard(encodeURIComponent('Base|5|Jugador Ficticio 5')));
+      const before = await page.$$eval('#cardSoldPhotos button', b => b.map(x => x.textContent));
+      check('Fotos de ventas: la ficha no consulta nada hasta pulsar el botón', calls === 0 && before.some(t => /Ver fotos de ventas/.test(t)), before.join('|'));
+      await page.click('#cardSoldPhotos button'); await page.waitForTimeout(800);
+      const imgs = await page.$$eval('#cardSoldPhotos figure img', x => x.map(i => i.getAttribute('src')));
+      const links = await page.$$eval('#cardSoldPhotos figure a', x => x.map(a => a.href));
+      check('Fotos de ventas: solo la foto de la carta exacta (nombre, número, temporada, https)', imgs.length === 1 && imgs[0] === 'https://i.example.test/ok.jpg', imgs.join(' | '));
+      check('Fotos de ventas: enlaza a la venta original', links.length === 1 && links[0].startsWith('https://www.ebay.com/itm/1'), links.join(' | '));
+      const stored = await page.evaluate(() => Object.keys(localStorage).map(k => localStorage.getItem(k)).join(' '));
+      const art = await page.$eval('#cvModalArt', e => e.innerHTML);
+      const visible = await page.$eval('#cardSoldPhotos', e => e.offsetHeight > 0);
+      check('Fotos de ventas: visibles en la ficha sin cambiar de pestaña y en el hueco «Sin foto»', visible && art.includes('i.example.test/ok.jpg'), art.slice(0, 200));
+      check('Fotos de ventas: no se guardan en el dispositivo', !stored.includes('i.example.test'));
+      check('Fotos de ventas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');

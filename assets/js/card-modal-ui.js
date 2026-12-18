@@ -48,6 +48,10 @@
     const own = document.querySelector('#modalPhoto .cv-photo-details');
     // Se quita la sección de la ficha anterior: sus ids repetidos harían que la subida leyera el input viejo.
     if (mine && own) { mine.querySelectorAll('.cv-photo-details').forEach(x => x.remove()); mine.appendChild(own); }
+    // Fotos de ventas (130point): bajo la cabecera, visibles sin cambiar de pestaña.
+    const head = modal.querySelector('.cv-card-head');
+    const sold = document.querySelector('#modalPhoto #cardSoldPhotos');
+    if (head && sold) { modal.querySelectorAll('.cv-card-modal > #cardSoldPhotos').forEach(x => x.remove()); head.after(sold); }
     decorateOwned();
   }
 
