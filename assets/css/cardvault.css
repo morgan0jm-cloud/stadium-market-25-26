@@ -1270,3 +1270,7 @@ button.cv-panel-tile{cursor:pointer}
 
 .card-sold-photos{display:grid;gap:6px;margin:8px 0;padding:10px 12px;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:rgba(255,255,255,.6)}.card-sold-photos>b{font-size:14px}.card-sold-photos .btn{justify-self:start}.sold-photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:2px 0}.sold-photo-grid figure{margin:0;min-width:0}.sold-photo-grid img{width:100%;aspect-ratio:5/7;object-fit:contain;background:rgba(0,0,0,.05);border-radius:6px;display:block}.sold-photo-grid figcaption{font-size:10px;line-height:1.2;margin-top:2px;opacity:.75;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sold-photo-missing{aspect-ratio:5/7;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;padding:4px;border-radius:6px;background:rgba(0,0,0,.06)}.sold-photo-open{display:block;font-size:11px;margin-top:2px}
+/* Etiquetas y enlaces con aspecto de botón: caja de bloque en línea para que, al saltar de línea, no se monten sobre la fila anterior. */
+label.btn,a.btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.btn-row>.btn{margin:0}
