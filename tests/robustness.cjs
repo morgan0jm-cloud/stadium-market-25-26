@@ -237,6 +237,25 @@ async function newPage(browser, init, cloud) {
       check('Añadir: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 10. Un archivo de cartas cargado por error con «Importar backup» también se AÑADE (no sustituye nada).
+    {
+      const X = '11111111-1111-4111-8111-111111111111';
+      const seed = `if (!sessionStorage.a) { sessionStorage.a = 1; localStorage.setItem('sc_multi_collection_state_v1', JSON.stringify({ '${L}': { prices: { 'Base|1|Jugador Ficticio 1': 9 }, favs: [], sales: {}, watch: {}, collectionItems: [{ id: 'orig-L', cardKey: 'Base|1|Jugador Ficticio 1', variant: 'Base', qty: 2 }] } })); localStorage.setItem('sc_active_collection_id', '${L}'); }`;
+      const file = { type: 'cardvault-add-items', version: 1, items: [
+        { importId: 'b-1', collectionId: L, cardKey: 'Base|2|Jugador Ficticio 2', variant: 'Base', qty: 1, unitCost: 3.5, label: 'Ficticia 2' },
+        { importId: 'b-2', collectionId: X, cardKey: 'Base|6|Otro Ficticio', variant: 'Refractor', qty: 1, unitCost: 1.25, label: 'Ficticia 6' } ] };
+      const { page, errors, ctx, dialogs } = await newPage(browser, seed);
+      await page.evaluate(async d => {
+        const input = document.querySelector('input[type=file][onchange^="importJSON"]');
+        const dt = new DataTransfer(); dt.items.add(new File([JSON.stringify(d)], 'a.json')); input.files = dt.files;
+        importJSON({ target: input }); await new Promise(r => setTimeout(r, 1500));
+      }, file);
+      const st = await page.evaluate(() => JSON.parse(localStorage.getItem('sc_multi_collection_state_v1')));
+      check('Importar backup con archivo de cartas: se añaden y se conserva lo anterior', st[L].collectionItems.some(i => i.id === 'orig-L') && st[L].collectionItems.some(i => i.importId === 'b-1') && (st[X]?.collectionItems || []).some(i => i.importId === 'b-2') && st[L].prices['Base|1|Jugador Ficticio 1'] === 9, JSON.stringify(st).slice(0, 300));
+      check('Importar backup con archivo de cartas: no dice «Backup importado»', dialogs.some(m => /Añadidas 2 carta/.test(m)) && !dialogs.some(m => /Backup importado/.test(m)), dialogs.join(' | '));
+      check('Importar backup con archivo de cartas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
