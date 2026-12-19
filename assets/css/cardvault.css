@@ -1276,3 +1276,11 @@ label.btn,a.btn{display:inline-flex;align-items:center;justify-content:center;ve
 .btn-row>.btn{margin:0}
 
 .cv-relocate{display:grid;gap:8px;margin:8px 0}.cv-relocate .cv-nag{margin:0}.cv-misplaced{border-color:#c98a1a;background:#fff7e6}.cv-misplaced p{margin:0;font-size:13px}
+
+.card.cv-ctile .cv-qa-btn{position:absolute;top:56px;right:4px;z-index:2;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;line-height:1;color:#fff;cursor:pointer}
+.card.cv-ctile .cv-qa-btn::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--cv-accent,#0f6e6a);z-index:-1;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.qa-fields{display:grid;gap:10px;margin:12px 0}.qa-fields label{display:grid;gap:4px;font-size:13px}.qa-row{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.qa-panel .qa-save{width:100%;margin:0 0 8px}.qa-panel .qa-more{width:100%;margin:0}
+.cv-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#14302e;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:3000;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw}
+.cv-toast.show{opacity:1;transform:translate(-50%,0)}
+body.cv-selecting .cv-qa-btn{display:none!important}

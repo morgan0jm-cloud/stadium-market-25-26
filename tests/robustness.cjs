@@ -363,6 +363,25 @@ async function newPage(browser, init, cloud) {
       check('Recolocar: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 14. Botón «+» en cada carta del checklist: añade una copia sin abrir la ficha.
+    {
+      const { page, errors, ctx } = await newPage(browser, null);
+      await page.evaluate(() => setActiveView('cards')); await page.waitForTimeout(500);
+      const n = await page.locator('#cards .cv-qa-btn').count();
+      check('Añadir rápido: cada carta tiene su botón «+»', n > 0 && n === await page.locator('#cards .cv-ctile').count(), String(n));
+      await page.locator('#cards .cv-qa-btn').first().click(); await page.waitForTimeout(300);
+      check('Añadir rápido: se abre la hoja sin abrir la ficha', await page.$eval('#cvQuickAdd', e => !e.hidden) && !(await page.$eval('#modal', e => e.classList.contains('show'))));
+      await page.fill('#qaCost', '3.5'); await page.fill('#qaQty', '2');
+      await page.click('[data-qa-save]'); await page.waitForTimeout(500);
+      const items = await page.evaluate(() => collectionItems.map(x => ({ k: x.cardKey, q: x.qty, c: x.unitCost, v: x.variant, s: x.saleStatus })));
+      check('Añadir rápido: guarda la copia con paralelo, cantidad y precio', items.length === 1 && items[0].q === 2 && items[0].c === 3.5 && items[0].v === 'Base' && items[0].s === 'En colección', JSON.stringify(items));
+      const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('sc_multi_collection_state_v1')));
+      check('Añadir rápido: queda guardada en el dispositivo', Object.values(stored).some(st => (st.collectionItems || []).some(x => x.unitCost === 3.5)));
+      check('Añadir rápido: la hoja se cierra y avisa', await page.$eval('#cvQuickAdd', e => e.hidden) && /Añadida/.test(await page.$eval('#cvToast', e => e.textContent)));
+      check('Añadir rápido: la carta muestra «Tengo ×2»', /Tengo ×2/.test(await page.locator('#cards .cv-ctile').first().innerText()));
+      check('Añadir rápido: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
