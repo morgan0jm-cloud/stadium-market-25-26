@@ -9,6 +9,15 @@ on:
       - 'index.html'
       - 'sw.js'
       - '.github/workflows/cardvault-visual-audit.yml'
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'tests/**'
+      - 'assets/css/**'
+      - 'assets/js/**'
+      - 'index.html'
+      - 'sw.js'
+      - '.github/workflows/cardvault-visual-audit.yml'
   workflow_dispatch:
     inputs:
       target_url:
@@ -39,9 +48,9 @@ jobs:
           python3 -m http.server 4173 >/dev/null 2>&1 &
           sleep 2
           CARDVAULT_LOCAL_URL=http://127.0.0.1:4173/ node tests/data-safety.cjs
-      - name: Audit production UI
+      - name: Audit UI (PR preview or selected target)
         env:
-          CARDVAULT_URL: ${{ inputs.target_url }}
+          CARDVAULT_URL: ${{ (github.event_name == 'pull_request' || github.ref != 'refs/heads/main') && 'https://stadium-market-25-26-web-git-fix-global-inve-017b7e-morgan-2641.vercel.app' || inputs.target_url }}
         run: node tests/visual-audit.cjs
       - name: Upload screenshots and report
         if: always()

@@ -55,7 +55,8 @@ async function loadGlobalCollectionCards(){
  }catch(error){console.warn('Catálogo global de colección incompleto; se mostrarán también registros sin ficha vinculada.',error)}
 }
 function globalInventoryRecords(){
- saveCollectionState();
+ // Lectura pura: no guardar aquí el estado activo. renderCollection() también se ejecuta durante el arranque y
+ // no debe sobrescribir el estado hidratado de otra colección con variables globales aún no restauradas.
  return Object.entries(collectionStateStore).flatMap(([collectionId,state])=>{
   const meta=collectionCatalog.find(c=>c.id===collectionId);
   return (Array.isArray(state?.collectionItems)?state.collectionItems:[]).map(item=>({...item,collectionId,collectionName:meta?.name||'Colección anterior',collectionSeason:meta?.season||''}));
