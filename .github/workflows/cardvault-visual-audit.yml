@@ -14,7 +14,7 @@ on:
       target_url:
         description: 'URL to audit (preview or production)'
         required: false
-        default: 'https://stadium-market-25-26-839wg47ja-morgan-2641.vercel.app'
+        default: 'https://stadium-market-25-26-web-git-fix-global-inve-017b7e-morgan-2641.vercel.app'
 
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
           CARDVAULT_LOCAL_URL=http://127.0.0.1:4173/ node tests/data-safety.cjs
       - name: Audit selected deployment
         env:
-          CARDVAULT_URL: ${{ inputs.target_url || 'https://stadium-market-25-26-839wg47ja-morgan-2641.vercel.app' }}
+          CARDVAULT_URL: ${{ inputs.target_url || 'https://stadium-market-25-26-web-git-fix-global-inve-017b7e-morgan-2641.vercel.app' }}
         run: node tests/visual-audit.cjs
       - name: Upload screenshots and report
         if: always()
