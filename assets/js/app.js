@@ -212,7 +212,12 @@ function cvSoldPhotoFailed(img){const f=img.closest('figure');if(!f)return;const
 // Contexto de cada carta (carta + colección), para poder buscar fotos de cartas de cualquier colección.
 const cardSoldPhotoCtx={};
 function soldPhotoKey(c,cid){const col=soldPhotoCollection(c,cid);return (col.id||'')+'::'+key(c)}
+// Ventas en directo desactivadas: la fuente (130point vía ReefAPI) no tiene permiso de 130point.
+// El circuito queda listo para una fuente con API oficial; solo se activa con window.CV_LIVE_SALES_ENABLED=true.
+function cvLiveSalesOn(){return window.CV_LIVE_SALES_ENABLED===true}
+function cvSoldSearchLinksHTML(q){const e=encodeURIComponent(q);return '<span class="cv-sold-links"><a target="_blank" rel="noopener noreferrer" href="https://www.ebay.es/sch/i.html?_nkw='+e+'&LH_Sold=1&LH_Complete=1">eBay España ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.ebay.com/sch/i.html?_nkw='+e+'&LH_Sold=1&LH_Complete=1">eBay.com ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.cardmarket.com/es/Football/Products/Search?searchString='+e+'">Cardmarket ↗</a></span>'}
 function cardSoldPhotosHTML(c,cid,sectionId){
+ if(!cvLiveSalesOn()){const col=soldPhotoCollection(c,cid);const q=[c.name,c.code&&/^\d+$/.test(c.code)?'#'+c.code:c.code,String(col.season||'').replace('/','-'),'Topps'].filter(Boolean).join(' ');return '<section'+(sectionId?' id="'+sectionId+'"':'')+' class="card-sold-photos cv-sold-off"><b>Ventas y fotos de vendedores</b><small class="source">Se abren en la web de cada tienda; CardVault no las copia.</small>'+cvSoldSearchLinksHTML(q)+'</section>'}
  const col=soldPhotoCollection(c,cid),k=(col.id||'')+'::'+key(c);cardSoldPhotoCtx[k]={c,col};
  const r=cardSoldPhotoCache[k],enc=encKey(k),idAttr=sectionId?' id="'+sectionId+'"':'';
  const open='<section'+idAttr+' class="card-sold-photos" data-sold-key="'+esc(k)+'">';
@@ -225,6 +230,7 @@ function cardSoldPhotosHTML(c,cid,sectionId){
  return open+head+grid+'<small class="source">'+items.length+' fotos coincidentes de '+(r.total||0)+' ventas recibidas · búsqueda: '+esc(r.query||'')+'</small></section>';
 }
 async function loadCardSoldPhotos(enc,force=false){
+ if(!cvLiveSalesOn())return;
  let k=decodeURIComponent(enc);
  if(!k.includes('::')){const c0=cards.find(x=>key(x)===k);if(!c0)return;k=soldPhotoKey(c0)}
  const ctx=cardSoldPhotoCtx[k];if(!ctx)return;const {c,col}=ctx;
@@ -898,6 +904,7 @@ async function priceFinderLiveSales(ev,attempt){attempt=typeof attempt==="number
  const input=document.getElementById('priceFinderSearch'),target=document.getElementById('priceFinderResult'),variantEl=document.getElementById('priceFinderVariant');
  const typed=String(input?.value||'').trim();
  if(!typed){target.innerHTML='<p class="empty">Escribe primero el nombre de una carta.</p>';return}
+ if(!cvLiveSalesOn()){const q=priceFinderCard?[priceFinderCard.name,priceFinderCard.code?'#'+priceFinderCard.code:'','Topps'].filter(Boolean).join(' '):typed;target.innerHTML='<div class="box cv-sold-off"><b>Búsqueda de ventas en directo desactivada</b><p class="source">La fuente anterior (130point a través de ReefAPI) no tenía permiso de 130point y se ha retirado. Volverá solo con una API oficial. Mientras tanto, abre las ventas en la tienda:</p>'+cvSoldSearchLinksHTML(q)+'<p class="source">Tus precios guardados y las ventas que registras siguen funcionando igual.</p></div>';return}
  const setHint=String(document.getElementById('priceFinderSet')?.value||'').trim();
  const variant=String(document.getElementById('priceFinderCustomVariant')?.value||'').trim()||(priceFinderCard?variantEl.value:'Base');
  const condition=document.getElementById('priceFinderCondition')?.value||'Raw / sin graduar';

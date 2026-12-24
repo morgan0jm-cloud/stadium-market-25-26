@@ -1303,3 +1303,5 @@ body.cv-selecting .cv-qa-btn{display:none!important}
 .cv-folder-chip small{opacity:.7;margin-left:2px}.cv-folder-chip.on{background:var(--cv-accent,#0f6e6a);border-color:var(--cv-accent,#0f6e6a);color:#fff}.cv-folder-new{border-style:dashed}
 .cv-folder-info{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px}.cv-folder-info>span:last-child{display:flex;gap:6px;flex-wrap:wrap}.cv-folder-info .btn{margin:0}
 .cv-folder-hint{margin:4px 0}.cv-copy-folder{display:grid;gap:3px;font-size:12px;margin:6px 0}
+
+.cv-sold-links{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.cv-sold-links a{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--cv-line,#ddd);border-radius:999px;text-decoration:none}

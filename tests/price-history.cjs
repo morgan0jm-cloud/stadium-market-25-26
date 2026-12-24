@@ -162,6 +162,7 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
       { title: 'Otro jugador cualquiera', price: 3, currency: 'EUR', soldAt: '2026-12-05', url: 'https://example.com/s4', marketplace: 'eBay' }
     ] } }));
     const refsBefore = await page.evaluate(() => personalMarketRefs.length);
+    await page.evaluate(() => { window.CV_LIVE_SALES_ENABLED = true; }); // circuito para una fuente oficial futura
     await page.click('#priceFinderLive');
     await page.waitForFunction(() => /Ventas cerradas encontradas/.test(document.getElementById('priceFinderResult').innerText), null, { timeout: 8000 }).catch(() => {});
     const live1 = await page.locator('#priceFinderResult').innerText();

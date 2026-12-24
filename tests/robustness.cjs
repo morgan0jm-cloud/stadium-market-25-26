@@ -101,6 +101,7 @@ async function newPage(browser, init, cloud) {
     // 4. Buscador de ventas: fallos en español, reintento solo cuando la fuente arranca, sin guardar nada.
     {
       const { page, errors, ctx } = await newPage(browser);
+      await page.evaluate(() => { window.CV_LIVE_SALES_ENABLED = true; }); // circuito listo para una fuente oficial futura
       let calls = 0, mode = 'warm';
       await page.route('**/api/market-search', r => {
         calls++;
@@ -128,25 +129,33 @@ async function newPage(browser, init, cloud) {
       check('Ventas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
-    // 5. El proxy no deja pasar enlaces que no sean http(s) ni gasta cupo cuando la fuente falla.
+    // 5. A4: la fuente 130point/ReefAPI está retirada. El endpoint no llama a nadie aunque exista la clave.
     {
       process.env.REEFAPI_API_KEY = 'dummy-test-key';
       const mod = await import(pathToFileURL(path.join(__dirname, '..', 'api', 'market-search.js')).href);
-      const handler = mod.default;
-      const call = async (body, upstream) => {
-        global.fetch = async () => upstream;
-        let status = 0, json = null;
-        const res = { setHeader() {}, status(s) { status = s; return this; }, json(j) { json = j; return this; } };
-        await handler({ method: 'POST', body, headers: { 'x-forwarded-for': '10.0.0.' + Math.random() }, socket: {} }, res);
-        return { status, json };
-      };
-      const ok = await call({ query: 'jugador ficticio uno' }, { ok: true, status: 200, json: async () => ({ data: [{ title: 'A', price: 3, currency: 'EUR', url: 'javascript:alert(1)' }, { title: 'B', price: 4, currency: 'EUR', url: 'https://example.com/b' }] }) });
-      check('Proxy: descarta enlaces que no son http(s)', ok.status === 200 && ok.json.sales[0].url === null && ok.json.sales[1].url === 'https://example.com/b', JSON.stringify(ok.json));
-      check('Proxy: nunca devuelve la clave', !JSON.stringify(ok.json).includes('dummy-test-key'));
-      const warm = await call({ query: 'jugador ficticio dos' }, { ok: false, status: 503, json: async () => ({ ok: false, error: { message: "'130point' is warming up — retry shortly" } }) });
-      check('Proxy: fuente arrancando → 503 en español', warm.status === 503 && warm.json.code === 'UPSTREAM_WARMING' && /iniciando/.test(warm.json.error), JSON.stringify(warm.json));
-      const bad = await call({ query: 'ab' }, null);
-      check('Proxy: búsqueda demasiado corta → 400', bad.status === 400);
+      let fetched = 0; const realFetch = global.fetch; global.fetch = async () => { fetched++; return { ok: true, status: 200, json: async () => ({ data: [] }) }; };
+      let status = 0, json = null;
+      const res = { setHeader() {}, status(s) { status = s; return this; }, json(j) { json = j; return this; } };
+      await mod.default({ method: 'POST', body: { query: 'jugador ficticio uno' }, headers: {}, socket: {} }, res);
+      global.fetch = realFetch;
+      check('A4 fuente retirada: el endpoint responde 410 SOURCE_REMOVED', status === 410 && json?.code === 'SOURCE_REMOVED', status + ' ' + JSON.stringify(json));
+      check('A4 fuente retirada: no llama a ningún tercero', fetched === 0, String(fetched));
+      check('A4 fuente retirada: nunca devuelve la clave', !JSON.stringify(json).includes('dummy-test-key'));
+    }
+    // 5b. A4 en la app: por defecto no se consulta ninguna fuente de ventas; solo enlaces a las tiendas.
+    {
+      const { page, errors, ctx } = await newPage(browser);
+      let calls = 0; await page.route(/\/api\/market-search/, r => { calls++; return r.fulfill({ status: 410, json: { ok: false } }); });
+      await page.evaluate(() => openCard(encodeURIComponent('Base|5|Jugador Ficticio 5'))); await page.waitForTimeout(300);
+      const sec = await page.$eval('#cardSoldPhotos', e => ({ t: e.innerText, links: [...e.querySelectorAll('a')].map(a => a.href), btn: e.querySelectorAll('button').length }));
+      check('A4 ficha: sin botón de fotos de 130point, con enlaces a eBay y Cardmarket', sec.btn === 0 && sec.links.some(h => h.includes('ebay.es')) && sec.links.some(h => h.includes('cardmarket')) && !/130point/.test(sec.t), JSON.stringify(sec));
+      await page.evaluate(() => { closeModal?.(); setActiveView('pricefinder'); });
+      await page.fill('#priceFinderSearch', 'Jugador Ficticio'); await page.click('#priceFinderLive'); await page.waitForTimeout(400);
+      const txt = await page.locator('#priceFinderResult').innerText();
+      check('A4 Precios: explica que la búsqueda en directo está desactivada', /desactivada/.test(txt), txt.slice(0, 160));
+      check('A4: ninguna llamada a /api/market-search', calls === 0, String(calls));
+      check('A4: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
     }
     // 6. Sincronización con la nube: nunca sobrescribe una copia que este dispositivo no conoce.
     {
@@ -279,6 +288,7 @@ async function newPage(browser, init, cloud) {
         { title: '2023-24 Topps Test Collection Jugador Ficticio 5 #5', price: 3, currency: 'EUR', image: 'https://i.example.test/temporada.jpg' },
         { title: '2025-26 Topps Test Collection Jugador Ficticio 5 #5', price: 3, currency: 'EUR', image: 'http://i.example.test/inseguro.jpg' },
         { title: '2025-26 Topps Test Collection Jugador Ficticio 5 #5 PSA 10', price: 9, currency: 'EUR', image: null } ] } }); });
+      await page.evaluate(() => { window.CV_LIVE_SALES_ENABLED = true; });
       await page.evaluate(() => openCard(encodeURIComponent('Base|5|Jugador Ficticio 5')));
       const before = await page.$$eval('#cardSoldPhotos button', b => b.map(x => x.textContent));
       check('Fotos de ventas: la ficha no consulta nada hasta pulsar el botón', calls === 0 && before.some(t => /Ver fotos de ventas/.test(t)), before.join('|'));
@@ -308,7 +318,7 @@ async function newPage(browser, init, cloud) {
       const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
       await page.route(/i\.example\.test/, r => r.fulfill({ contentType: 'image/png', body: png }));
       await page.route(/\/api\/market-search/, r => r.fulfill({ json: { ok: true, sales: [{ title: '2025-26 Topps Test Collection Jugador Ficticio 5 #5', price: 3, currency: 'EUR', url: 'https://www.ebay.com/itm/5', image: 'https://i.example.test/hoja.jpg' }] } }));
-      await page.evaluate(() => setActiveView('collection')); await page.waitForTimeout(600);
+      await page.evaluate(() => { window.CV_LIVE_SALES_ENABLED = true; setActiveView('collection'); }); await page.waitForTimeout(600);
       await page.click('[data-cv-group]'); await page.waitForTimeout(400);
       const btn = await page.$eval('#cvGroupSheet .card-sold-photos button', b => b.textContent).catch(() => '');
       check('Colección: la hoja de copias muestra «Ver fotos de ventas»', /Ver fotos de ventas/.test(btn), btn);
