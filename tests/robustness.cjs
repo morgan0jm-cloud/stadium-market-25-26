@@ -450,6 +450,26 @@ async function newPage(browser, init, cloud) {
       check('Carpetas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 17. A2: más de 1.000 líneas de probabilidades se leen todas (Supabase corta en 1.000 por petición).
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await ctx.route(u => !u.toString().startsWith(BASE), r => r.abort());
+      const bigOdds = Array.from({ length: 1261 }, (_, i) => ({ product_name: 'Hobby', configuration: 'Pack', variant_name: 'Paralelo ' + (i + 1), odds_text: '1:' + (i + 2) }));
+      await ctx.route(/supabase\.co/, r => {
+        const u = decodeURIComponent(r.request().url());
+        const page = (rows) => { const off = Number((u.match(/[?&]offset=(\d+)/) || [])[1] || 0), lim = Number((u.match(/[?&]limit=(\d+)/) || [])[1] || 1000); return r.fulfill({ json: rows.slice(off, off + Math.min(lim, 1000)) }); };
+        if (u.includes('/collections?')) return r.fulfill({ json: [{ id: L, name: 'Test Collection', season: '2025/26' }] });
+        if (u.includes('/odds?')) return page(bigOdds);
+        if (u.includes('/cards?')) return page(bigCards);
+        return r.fulfill({ json: [] });
+      });
+      const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+      await page.goto(BASE + '/'); await page.waitForTimeout(3000);
+      const n = await page.evaluate(() => odds.length);
+      check('A2 probabilidades: se cargan las 1.261 líneas, no solo 1.000', n === 1261, String(n));
+      check('A2 probabilidades: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
