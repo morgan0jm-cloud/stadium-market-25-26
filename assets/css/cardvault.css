@@ -1284,3 +1284,16 @@ label.btn,a.btn{display:inline-flex;align-items:center;justify-content:center;ve
 .cv-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#14302e;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:3000;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw}
 .cv-toast.show{opacity:1;transform:translate(-50%,0)}
 body.cv-selecting .cv-qa-btn{display:none!important}
+
+.cv-change{display:block;font-weight:700}
+.tool-card{border:1px solid var(--cv-line,#ddd);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--cv-card,#fff)}
+.tool-card>summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none}.tool-card>summary::-webkit-details-marker{display:none}.tool-card>summary small{color:var(--cv-muted,#666)}
+.lot-results{display:grid;gap:4px;margin:6px 0}.lot-result{text-align:left;padding:8px 10px;border:1px solid var(--cv-line,#ddd);border-radius:10px;background:var(--cv-bg,#faf9f6);min-height:44px}
+.lot-line{border:1px solid var(--cv-line,#ddd);border-radius:10px;padding:8px 10px;margin:8px 0;display:grid;gap:4px}
+.lot-line-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.lot-del{width:44px;height:44px;border:0;background:none;font-size:16px;cursor:pointer}
+.lot-line-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr) minmax(0,1fr);gap:6px}.lot-line-fields label,.lot-ask,.ct-grid label{display:grid;gap:3px;font-size:12px;min-width:0}
+.lot-src{color:var(--cv-muted,#666)}.lot-ask{margin:8px 0}
+.lot-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.lot-sum>div{border:1px solid var(--cv-line,#ddd);border-radius:10px;padding:6px 8px;display:grid}.lot-sum small{font-size:11px;color:var(--cv-muted,#666)}
+.lot-verdict{margin:6px 0;font-size:14px}
+.ct-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:end}.ct-grid>b{grid-column:1/-1;margin-top:6px}
+@media(max-width:380px){.lot-line-fields{grid-template-columns:1fr 1fr}.lot-line-fields label:first-child{grid-column:1/-1}.ct-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

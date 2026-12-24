@@ -2,7 +2,7 @@
 // a 320/360/412 px y con texto ampliado (ZOOM=1.3). Datos ficticios; no toca datos reales.
 // Uso: python3 -m http.server 4173 (desde el repo) y node tests/layout.cjs
 const { chromium } = require('playwright');
-const views=['cards','collection','data','favorites','grading','market','odds','pricefinder','radar'];
+const views=['cards','collection','data','favorites','grading','market','odds','pricefinder','radar','tools'];
 (async()=>{const b=await chromium.launch();const out=[];
 for(const [w,z] of [[320,0],[360,0],[412,0],[412,1.3]]){
  const p=await b.newPage({viewport:{width:w,height:900}});

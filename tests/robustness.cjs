@@ -382,6 +382,36 @@ async function newPage(browser, init, cloud) {
       check('Añadir rápido: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 15. Herramientas (réplica PriceCharting): lote, centrado, checklist CSV y cambio de valor en Colección.
+    {
+      const seed = `if (!sessionStorage.a) { sessionStorage.a = 1; localStorage.setItem('sc_multi_collection_state_v1', JSON.stringify({ '${L}': { prices: {}, favs: [], sales: {}, watch: {}, collectionItems: [
+        { id: 'h-7', cardKey: 'Base|7|Jugador Ficticio 7', variant: 'Base', qty: 1, unitCost: 2, marketValue: 5, marketHistory: [{ value: 3, date: '2026-12-01' }, { value: 5, date: '2026-12-10' }] } ] } })); localStorage.setItem('sc_active_collection_id', '${L}'); }`;
+      const { page, errors, ctx, dialogs } = await newPage(browser, seed);
+      await page.evaluate(() => setActiveView('collection')); await page.waitForTimeout(600);
+      const tile = await page.locator('[data-cv-group]').first().innerText();
+      check('Colección: muestra el cambio de valor desde la valoración anterior', /▲ \+2,00/.test(tile), tile);
+      check('Colección: se puede ordenar por cambio de valor', await page.$eval('#collectionSort', s => [...s.options].some(o => o.value === 'change')));
+      await page.evaluate(() => setActiveView('tools')); await page.waitForTimeout(300);
+      await page.fill('#lotSearch', 'Jugador Ficticio 5'); await page.waitForTimeout(200);
+      await page.locator('[data-lot-add]').first().click(); await page.waitForTimeout(200);
+      await page.fill('[data-lot-qty="0"]', '2'); await page.fill('[data-lot-value="0"]', '4'); await page.fill('#lotAsk', '6'); await page.waitForTimeout(200);
+      const totals = await page.$eval('#lotTotals', e => e.innerText);
+      check('Lote: suma el valor y compara con el precio pedido', /8,00/.test(totals) && /75%/.test(totals), totals);
+      await page.click('#lotAdd'); await page.waitForTimeout(800);
+      const it = await page.evaluate(() => collectionItems.find(x => x.cardKey === 'Base|5|Jugador Ficticio 5'));
+      check('Lote: se añade a la colección repartiendo el precio pagado', it && it.qty === 2 && it.unitCost === 3, JSON.stringify(it));
+      check('Lote: no toca las copias que ya había', await page.evaluate(() => collectionItems.some(x => x.id === 'h-7' && x.unitCost === 2)));
+      await page.click('.tool-card:nth-of-type(2) > summary');
+      await page.fill('#ctFL', '2'); await page.fill('#ctFR', '3'); await page.fill('#ctFT', '2.5'); await page.fill('#ctFB', '2.5'); await page.waitForTimeout(100);
+      const ct = await page.$eval('#ctResult', e => e.innerText);
+      check('Centrado: 60/40 de frente da como máximo PSA 9', /60\/40/.test(ct) && /PSA 9/.test(ct), ct);
+      await page.click('.tool-card:nth-of-type(3) > summary');
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#ckDownload')]);
+      const csv = require('node:fs').readFileSync(await dl.path(), 'utf8');
+      check('Checklist CSV: incluye todas las cartas y marca las que tengo', csv.split('\r\n').length === 1139 && /"Jugador Ficticio 5".*"2".*"Tengo"/.test(csv) && /"Falta"/.test(csv), csv.slice(0, 200));
+      check('Herramientas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
