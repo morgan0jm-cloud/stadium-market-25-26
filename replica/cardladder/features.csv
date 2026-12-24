@@ -1,0 +1,49 @@
+feature,area,priority,original,clone,notes
+Búsqueda de carta por jugador/set/año/número/paralelo,búsqueda,must,yes,yes,S03; fuente 1 (Free: «Search card values and statistics of our verified cards»)
+Búsqueda tolerante a errores (fuzzy/sinónimos/sin acentos),búsqueda,must,no,partial,Card Ladder exige texto exacto: reseñas 12661952645 14731962657 14408929784 (fix plan)
+Búsqueda por número de certificado de gradación,búsqueda,should,yes,no,S03; screensdesign.com/apps/card-ladder y soporte CGC cert
+Búsqueda por foto / cámara,escaneo,should,yes,no,S04; Pro en Card Ladder (go-pro); 47 reseñas se quejan del reconocimiento
+Escaneo fiable de paralelos Chrome/refractor (o confirmación rápida de paralelo tras escanear),escaneo,could,no,no,reseñas 14391765746 14538997082; hueco de Card Ladder
+Ficha de carta con imagen y datos de catálogo,ficha,must,yes,partial,S05
+Historial de ventas reales con fecha/precio/plataforma/enlace,ventas,must,yes,partial,S06; Pro (fuentes 1 y 5)
+Gráfica de precio con rangos temporales,ficha,must,yes,partial,S05; Free limitado a ~2 semanas (reseña 8221951389) y 6 meses bloqueado (reseña 14863069977)
+Agregar ventas de varias plataformas (eBay + casas de subasta),datos,must,yes,partial,«100M+ historical sales» eBay Goldin Heritage Fanatics… (fuente 7); para Europa: eBay.es/.de/.co.uk Cardmarket Wallapop Vinted (no cubiertos)
+Ventas y precios en euros / multidivisa nativa,datos,must,no,partial,Card Ladder guarda en USD y convierte (reseña 14217349091); divisa solo Pro (reseña 14754882026)
+Verificación/curación de ventas (descartar outliers y manipulación),datos,must,yes,partial,Research Team (fuente 10); CardVault ya tiene reviewed/exact en market_observations
+Reportar venta errónea o no pagada desde la app,datos,should,no,no,pedido: reseñas 14892217207 12845271949 14658867544 14530808718
+Marcar ventas no pagadas/canceladas y excluirlas del valor,datos,should,no,no,Alt lo hace gratis según reseña 14658867544
+Valor estimado de la carta (CL Value) con nivel de confianza 1-5,valoración,must,yes,no,fuente 8: último vendido anclado al índice del jugador
+Mostrar «último vendido» junto al valor estimado y explicar el cálculo,valoración,should,partial,partial,reseñas 14467891596 13089931103 piden last sold transparente
+Selector de metodología de precio (último/media/mediana),valoración,could,yes,partial,reseña 13443819406 «choose from several pricing methodologies»
+Perfiles por empresa de gradación (PSA/BGS/SGC/CGC) y raw,gradación,must,yes,yes,fuentes 5 y 7
+Soporte TAG/ACE y otras gradadoras europeas,gradación,should,no,no,pedido: reseñas 14127734549 (TAG) 13917392621 (ACE grading)
+Comparar ventas entre gradadoras en la misma vista,gradación,should,partial,partial,se perdió en una actualización 2026: reseñas 14035909760 14033178080
+Informe de población por nota y empresa,población,could,yes,no,S07; fuentes 5 y 7; datos de terceros (ver skip)
+Colección/portfolio con valor total,colección,must,yes,yes,S11; Pro en Card Ladder
+Evolución del valor de la colección en el tiempo (snapshots),colección,must,yes,partial,reseñas 13201549022 6966512243
+Alta de carta sin precio de compra obligatorio (sacada de sobre/heredada),colección,must,no,yes,reseñas 14195969950 8426746243 9668737914
+Origen de la carta (sobre hobby/blaster/mega/caja) y coste prorrateado,colección,could,no,partial,reseña 9668737914
+Alta masiva / varias cartas a la vez a una carpeta,colección,should,no,yes,reseñas 14267425996 11580609738
+Carpetas en la colección,colección,should,yes,partial,reseña 14267425996
+Ganancia/pérdida por carta y total respecto al coste,colección,should,yes,yes,reseña 14652970751 (coste que cambia solo = bug a evitar)
+Variación diaria (verde/rojo) por carta,colección,should,no,no,pedido reseña 13443819406
+Importación de colección (CSV / PSA Vault),importación,should,partial,partial,PSA Vault difícil (reseña 14267425996); CSV sin doc oficial
+Exportación/backup de la colección,importación,should,unknown,yes,no documentado; CardVault ya tiene backup JSON
+Watchlist de cartas,alertas,should,yes,yes,S14; Pro (go-pro)
+Alertas de precio (umbral) por push/correo,alertas,should,yes,no,fuente 1 «Configure price alerts»
+Resumen diario del valor por correo,alertas,could,yes,no,reseña 6966512243
+Índice de mercado general (CL50),índices,should,yes,no,S09; fuente 9; CB Insights
+Índices por jugador y categoría (incl. sellado),índices,should,yes,no,S10; fuentes 1 8 9; para CardVault: índice propio de fútbol/club/colección
+Comparar varias cartas en una gráfica,análisis,could,yes,partial,S08; Pro
+Showcase público de la colección con enlace,social,should,yes,no,S15; fuente 5
+Noticias y resumen diario de ventas,contenido,could,yes,no,S02; fuente 1
+Comprar en marketplaces enlazados (afiliación),comercio,should,yes,partial,S16; PWCC eBay MySlabs
+Free útil sin muro (colección y búsqueda gratis),monetización,must,no,yes,tema nº1: 120 reseñas sobre precio/paywall (feedback.md)
+App en español y catálogo europeo (Topps UEFA/Liga/team sets),localización,must,no,yes,Card Ladder solo EN y 12 valoraciones en ES (fuente 2)
+Plan familiar / precio bajo o pago único,monetización,could,no,yes,reseñas 14796652203 8391522740 12993580849
+Base de datos de 100M+ ventas de Card Ladder,datos,skip,yes,skip,datos propiedad de Card Ladder; construir fuente propia
+Datos de población oficiales de PSA/BGS/SGC/CGC,población,skip,yes,skip,pertenecen a las gradadoras; solo enlace/consulta pública
+Integración B2B con eBay price guide / Fanatics Collect,datos,skip,yes,skip,acuerdos comerciales de Collectors/PSA
+Metodología exacta del índice (white paper),índices,skip,yes,skip,propiedad intelectual; diseñar índice propio
+Envío a gradar y PSA Vault,gradación,skip,no,skip,es de la app PSA no de Card Ladder; regulado por contrato con PSA
+Marca/nombre «Card Ladder» y CL50,marca,skip,yes,skip,no usar nombre ni marcas
