@@ -179,6 +179,23 @@ async function newPage(browser, init, cloud) {
       check('Nube: si todo va bien no hay aviso', same.r.banner === '', same.r.banner);
       check('Nube: sin errores JavaScript', [unknown, stale, same].every(x => x.errors.length === 0), [unknown, stale, same].map(x => x.errors.join(' | ')).join(' / '));
     }
+    // 6b. A7: la copia en la nube guarda la evolución del valor y la restaura sin perder la local.
+    {
+      const T1 = '2026-12-01T10:00:00.000Z';
+      const seed = `window.__cloud = window.__cloud || { row: { user_id: 'u-test', payload: { otro: 'dispositivo' }, updated_at: '${T1}' }, writes: 0 }; if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem('cardvault_cloud_autosync_v1', '1'); localStorage.setItem('cardvault_cloud_known_version_v1', '${T1}'); localStorage.setItem('cardvault_value_history_v1', JSON.stringify({ '2026-12-10': { value: 12, cost: 5, copies: 2 } })); }`;
+      const { page, errors, ctx } = await newPage(browser, seed, true);
+      page.__policy = d => d.accept();
+      await page.evaluate(() => { collectionItems.push({ id: 'cloud-vh', cardKey: key(cards[0]), variant: 'Base', qty: 1 }); persist(); });
+      await page.waitForTimeout(3000);
+      const vh = await page.evaluate(() => window.__cloud.row.payload.valueHistory || null);
+      check('A7 nube: la copia incluye la evolución del valor', !!vh && vh['2026-12-10']?.value === 12, JSON.stringify(vh));
+      await page.evaluate(() => { const p = window.__cloud.row.payload; p.valueHistory = { '2026-11-01': { value: 7, cost: 3, copies: 1 } }; window.__cloud.row.updated_at = new Date().toISOString(); localStorage.setItem('cardvault_value_history_v1', JSON.stringify({ '2026-12-10': { value: 12, cost: 5, copies: 2 } })); });
+      await page.evaluate(() => document.getElementById('cloudLoad').click()); await page.waitForTimeout(2500);
+      const after = await page.evaluate(() => JSON.parse(localStorage.getItem('cardvault_value_history_v1') || '{}'));
+      check('A7 nube: al restaurar recupera la evolución sin borrar la local', after['2026-11-01']?.value === 7 && after['2026-12-10']?.value === 12, JSON.stringify(after));
+      check('A7 nube: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
     // 7. Precios de referencia que no cargan: aviso con reintento en lugar de «sin precio» en silencio.
     {
       flags.marketFail = true;
