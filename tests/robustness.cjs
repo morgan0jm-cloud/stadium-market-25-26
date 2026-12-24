@@ -509,6 +509,40 @@ async function newPage(browser, init, cloud) {
       check('A2 probabilidades: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 18. A9: selector de colección con buscador, agrupado por temporada y marca, sin colecciones vacías.
+    {
+      const X2 = 'aaaaaaaa-0000-4000-8000-000000000002', X3 = 'aaaaaaaa-0000-4000-8000-000000000003';
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await ctx.route(u => !u.toString().startsWith(BASE), r => r.abort());
+      await ctx.route(/supabase\.co/, r => {
+        const u = decodeURIComponent(r.request().url());
+        const pg = rows => { const off = Number((u.match(/[?&]offset=(\d+)/) || [])[1] || 0), lim = Number((u.match(/[?&]limit=(\d+)/) || [])[1] || 1000); return r.fulfill({ json: rows.slice(off, off + Math.min(lim, 1000)) }); };
+        if (u.includes('/collections?')) return r.fulfill({ json: [
+          { id: L, name: '2025/26 Topps Test Collection', season: '2025/26', brand: 'Topps', cards: [{ count: 1138 }] },
+          { id: X2, name: '2024/25 Topps Chrome Prueba', season: '2024/25', brand: 'Topps', cards: [{ count: 12 }] },
+          { id: X3, name: '2025/26 Colección Vacía', season: '2025/26', brand: 'Topps', cards: [{ count: 0 }] } ] });
+        if (u.includes('/cards?') && u.includes(X2)) return pg([{ id: 'x2-1', collection_id: X2, card_number: '1', player_name: 'Jugador Chrome', team_name: 'Test FC', subset: 'Base' }]);
+        if (u.includes('/cards?')) return pg(bigCards);
+        return r.fulfill({ json: [] });
+      });
+      const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+      await page.goto(BASE + '/'); await page.waitForTimeout(2500);
+      const btn = await page.$('#cvColPickerBtn');
+      check('A9 selector: hay un botón con la colección activa', !!btn && /Test Collection/.test(await btn.innerText()), btn ? await btn.innerText() : 'sin botón');
+      check('A9 selector: el desplegable no muestra colecciones vacías', await page.evaluate(() => [...document.querySelectorAll('#collectionSelect option')].every(o => !/Vacía/.test(o.textContent))));
+      if (btn) await btn.click(); await page.waitForTimeout(200);
+      const heads = await page.$$eval('#cvColPickList h4', h => h.map(x => x.textContent));
+      check('A9 selector: agrupa por temporada y marca, la más reciente primero', heads.length === 2 && /2025\/26 · Topps/.test(heads[0]) && /2024\/25 · Topps/.test(heads[1]), heads.join(' | '));
+      check('A9 selector: no lista colecciones vacías', await page.locator('#cvColPickList [data-colpick]').count() === 2);
+      await page.fill('#cvColPickSearch', 'chrome'); await page.waitForTimeout(100);
+      const found = await page.$$eval('#cvColPickList [data-colpick]', b => b.map(x => x.textContent));
+      check('A9 selector: el buscador filtra', found.length === 1 && /Chrome Prueba/.test(found[0]), found.join(' | '));
+      await page.click('#cvColPickList [data-colpick]'); await page.waitForTimeout(1500);
+      check('A9 selector: elegir cambia de colección', await page.evaluate(X2 => activeCollectionId === X2 && cards.some(c => c.name === 'Jugador Chrome'), X2));
+      check('A9 selector: el botón muestra la nueva colección', /Chrome Prueba/.test(await page.locator('#cvColPickerBtn').innerText()));
+      check('A9 selector: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
