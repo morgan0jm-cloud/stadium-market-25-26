@@ -1,5 +1,7 @@
 # CardVault · Estado técnico verificado
 
+> **Histórico.** Sustituido por [`ESTADO-TECNICO-2026-12-24.md`](ESTADO-TECNICO-2026-12-24.md): hoy hay 64.258 cartas, 557.275 variantes y 281 colecciones.
+
 **Fecha de consulta:** 4 de diciembre de 2026  
 **Repositorio:** `morgan0jm-cloud/stadium-market-25-26` · rama `main`  
 **Producción:** `https://stadium-market-25-26-web.vercel.app` · versión v95

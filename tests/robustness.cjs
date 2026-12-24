@@ -89,6 +89,15 @@ async function newPage(browser, init, cloud) {
       check('A1 ventas graduadas dañadas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 1c. A12: los documentos de estado reflejan el catálogo actual y el README no niega la sincronización.
+    {
+      const fs = require('node:fs');
+      const docs = fs.readdirSync(path.join(__dirname, '..', 'docs')).filter(f => /^ESTADO-TECNICO-\d{4}-\d{2}-\d{2}\.md$/.test(f)).sort();
+      const latest = docs.length ? fs.readFileSync(path.join(__dirname, '..', 'docs', docs[docs.length - 1]), 'utf8') : '';
+      check('A12 estado técnico: recoge 64.258 cartas, 557.275 variantes y 281 colecciones', /64\.258/.test(latest) && /557\.275/.test(latest) && /281/.test(latest), docs.join(','));
+      const readme = fs.readFileSync(path.join(__dirname, '..', 'README.txt'), 'utf8');
+      check('A12 README: no dice que no hay sincronización y no tiene \\n literales', !/not synced between devices/.test(readme) && !readme.includes('\\n'), readme.slice(0, 120));
+    }
     // 2. Catálogo de 1.138 cartas: se cargan todas aunque Supabase devuelva 1.000 por petición.
     {
       const { page, errors, ctx } = await newPage(browser);
