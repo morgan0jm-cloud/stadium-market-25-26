@@ -13,16 +13,51 @@
   const ageText=n=>n===null?'fecha desconocida':n<=0?'hoy':n===1?'hace 1 día':n<60?'hace '+n+' días':n<730?'hace '+Math.round(n/30)+' meses':'hace '+Math.round(n/365)+' años';
   const isGraded=r=>!!String(r.grader||'').trim()||(r.condition&&/psa|bgs|sgc|cgc|graded/i.test(String(r.condition)));
 
+  // Ventas excluidas por el usuario (no pagadas, erróneas, otra carta). Se guardan en el dispositivo, el backup y la nube.
+  const EXCL_KEY='cardvault_excluded_sales_v1';
+  function readExcluded(){try{const v=JSON.parse(localStorage.getItem(EXCL_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return {}}}
+  function saleId(r){return r.id?String(r.id):[r.source_url||r.source_name||'',String(r.sale_date||'').slice(0,10),Number(r.price),String(r.currency||'').toUpperCase(),String(r.variant||'Base').trim()].join('|')}
+  function isExcluded(r){return !!readExcluded()[saleId(r)]}
+  function setExcluded(id,on,reason){const m=readExcluded();if(on)m[id]={reason:reason||'manual',at:new Date().toISOString()};else delete m[id];try{localStorage.setItem(EXCL_KEY,JSON.stringify(m))}catch{}if(typeof persist==='function')try{window.scheduleCardVaultCloudSync?.()}catch{}}
+  function mergeExcluded(src){if(!src||typeof src!=='object'||Array.isArray(src))return;const m=readExcluded();Object.entries(src).forEach(([k,v])=>{if(!m[k]&&v&&typeof v==='object')m[k]=v});try{localStorage.setItem(EXCL_KEY,JSON.stringify(m))}catch{}}
+
   // Ventas cerradas de una carta: revisadas en la nube + las que el usuario guardó en este dispositivo.
-  function salePoints(c){
-    const k=key(c);
+  function salePoints(c,opts){
+    const k=key(c),all=opts&&opts.includeExcluded;
+    const mk=(r,mine)=>({id:saleId(r),price:Number(r.price),currency:String(r.currency||'EUR').toUpperCase(),date:String(r.sale_date||'').slice(0,10),n:Math.max(1,Number(r.sample_count)||1),variant:String(r.variant||'Base').trim()||'Base',source:r.source_name||(mine?'Tu referencia':''),url:r.source_url||'',mine,excluded:isExcluded(r)});
     const cloud=(typeof marketObservationMap!=='undefined'&&marketObservationMap[k]||[])
-      .filter(r=>SOLD.has(r.observation_type)&&r.verification_status==='reviewed'&&!isGraded(r))
-      .map(r=>({price:Number(r.price),currency:r.currency||'EUR',date:r.sale_date||'',n:Math.max(1,Number(r.sample_count)||1),variant:String(r.variant||'Base').trim()||'Base',source:r.source_name||'',mine:false}));
+      .filter(r=>SOLD.has(r.observation_type)&&r.verification_status==='reviewed'&&!isGraded(r)).map(r=>mk(r,false));
     const mine=(typeof personalMarketRefs!=='undefined'?personalMarketRefs:[])
-      .filter(r=>r.cardKey===k&&(!r.collectionId||r.collectionId===activeCollectionId)&&SOLD.has(r.observation_type))
-      .map(r=>({price:Number(r.price),currency:r.currency||'EUR',date:r.sale_date||'',n:Math.max(1,Number(r.sample_count)||1),variant:String(r.variant||'Base').trim()||'Base',source:r.source_name||'Tu referencia',mine:true}));
-    return cloud.concat(mine).filter(p=>p.price>0);
+      .filter(r=>r.cardKey===k&&(!r.collectionId||r.collectionId===activeCollectionId)&&SOLD.has(r.observation_type)).map(r=>mk(r,true));
+    return cloud.concat(mine).filter(p=>p.price>0&&(all||!p.excluded));
+  }
+  const eurOf=p=>window.cvFx?cvFx.toEUR(p.price,p.currency):(p.currency==='EUR'?p.price:null);
+  const curSym=c=>({EUR:'€',USD:'US$',GBP:'£',CAD:'C$',AUD:'A$',CHF:'CHF',JPY:'¥'})[c]||c;
+  const orig=p=>p.currency==='EUR'?'':' ('+Number(p.price).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+curSym(p.currency)+')';
+  // Valor estimado: mediana de las ventas recientes en euros, con confianza de 1 a 5 y explicación.
+  function estimate(c,variant){
+    const v=variant||'Base';
+    const rows=salePoints(c).filter(p=>p.variant===v);
+    const conv=rows.map(p=>({...p,eur:eurOf(p)}));
+    const usable=conv.filter(p=>p.eur!=null&&p.eur>0),skipped=conv.length-usable.length;
+    if(!usable.length)return {value:null,n:0,skipped,rows:conv};
+    const age=p=>daysSince(p.date);
+    let windowDays=90,pool=usable.filter(p=>age(p)!==null&&age(p)<=90);
+    if(pool.reduce((n,p)=>n+p.n,0)<3){windowDays=365;pool=usable.filter(p=>age(p)!==null&&age(p)<=365)}
+    if(!pool.length){windowDays=null;pool=usable.slice()}
+    pool.sort((a,b)=>String(b.date).localeCompare(String(a.date)));pool=pool.slice(0,10);
+    const vals=[];pool.forEach(p=>{for(let i=0;i<Math.min(p.n,20);i++)vals.push(p.eur)});vals.sort((a,b)=>a-b);
+    const m=vals.length>>1,median=vals.length%2?vals[m]:(vals[m-1]+vals[m])/2;
+    const n=vals.length,newest=age(pool[0]);
+    let conf=n>=8?5:n>=5?4:n>=3?3:n===2?2:1;
+    if(newest===null||newest>STALE_DAYS)conf--;
+    if(vals[0]>0&&vals[vals.length-1]/vals[0]>3)conf--;
+    conf=Math.max(1,Math.min(5,conf));
+    const converted=pool.filter(p=>p.currency!=='EUR').length;
+    const why='Mediana de '+n+' venta'+(n===1?'':'s')+(windowDays?' de los últimos '+windowDays+' días':' (todas antiguas)')+
+      (converted?' · '+converted+' convertida'+(converted===1?'':'s')+' a euros con el cambio del BCE'+(window.cvFx?.date?' del '+cvFx.date:''):'')+
+      (skipped?' · '+skipped+' en otra moneda sin cambio disponible, no cuenta'+(skipped===1?'':'n'):'');
+    return {value:Math.round(median*100)/100,conf,n,why,windowDays,newest,skipped,rows:conv};
   }
 
   function lineSVG(pts,w,h,label){
@@ -34,37 +69,57 @@
     return '<svg class="cv-ph-svg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+esc(label)+'"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2"/>'+pts.map((p,i)=>'<circle cx="'+px(xs[i]).toFixed(1)+'" cy="'+py(p.v).toFixed(1)+'" r="3" fill="currentColor"/>').join('')+'</svg>';
   }
 
-  function cardBlockHTML(c,variant){
+  const RANGES=[['30','30 días'],['90','90 días'],['365','1 año'],['all','Todo']];
+  function cardBlockHTML(c,variant,range){
     const all=salePoints(c);
-    const variants=[...new Set(all.map(p=>p.variant))].sort((a,b)=>a==='Base'?-1:b==='Base'?1:a.localeCompare(b,'es'));
+    const allIncl=salePoints(c,{includeExcluded:true});
+    const variants=[...new Set(allIncl.map(p=>p.variant))].sort((a,b)=>a==='Base'?-1:b==='Base'?1:a.localeCompare(b,'es'));
     const v=variants.includes(variant)?variant:(variants[0]||'Base');
-    const rows=all.filter(p=>p.variant===v);
-    const curCount={};rows.forEach(p=>curCount[p.currency]=(curCount[p.currency]||0)+p.n);
-    const cur=Object.keys(curCount).sort((a,b)=>curCount[b]-curCount[a])[0]||'EUR';
-    const pts=rows.filter(p=>p.currency===cur).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    range=range||'all';
+    const pts=all.filter(p=>p.variant===v).map(p=>({...p,eur:eurOf(p)})).filter(p=>p.eur!=null).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const cur='EUR';
     const report='<a class="cv-ph-report" target="_blank" rel="noopener noreferrer" href="'+esc(REPO_ISSUES+'?title='+encodeURIComponent('Error en carta: '+c.section+' · '+c.code+' · '+c.name)+'&body='+encodeURIComponent('Colección: '+((activeCollection()||{}).name||'')+'\nCarta: '+c.section+' · '+c.code+' · '+c.name+'\n\n¿Qué está mal? (nombre, número, variante, foto, precio…)\n\n'))+'">Reportar un error en esta carta</a>';
     const add='<button type="button" class="btn cv-ph-add">＋ Añadir una venta que hayas visto</button>';
     const inCmp=cmpList().some(x=>x.k===key(c)&&x.col===activeCollectionId);
     const cmpBtn='<button type="button" class="btn cv-ph-cmp" aria-pressed="'+inCmp+'">'+(inCmp?'✓ En comparación':'⇄ Comparar')+'</button>';
-    if(!pts.length)return '<section class="cv-ph box" aria-label="Evolución de precio"><h4>Evolución de precio</h4><p class="source">Todavía no hay ventas cerradas registradas de esta carta. CardVault no inventa precios: solo usa ventas revisadas y las que tú añadas.</p><div class="cv-ph-actions">'+add+cmpBtn+report+'</div></section>';
-    const total=pts.reduce((n,p)=>n+p.n,0),mean=pts.reduce((n,p)=>n+p.price*p.n,0)/total,last=pts[pts.length-1],age=daysSince(last.date);
     const chips=variants.length>1?'<div class="cv-ph-chips" role="group" aria-label="Variante">'+variants.map(x=>'<button type="button" class="cv-ph-chip" aria-pressed="'+(x===v)+'" data-variant="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>':'';
-    const chart=pts.length>1?lineSVG(pts.map(p=>({date:p.date,v:p.price})),320,90,'Precio de '+c.name+' ('+v+') entre '+pts[0].date+' y '+last.date):'<p class="source">Solo hay una venta: hace falta al menos otra para dibujar la evolución.</p>';
-    return '<section class="cv-ph box" aria-label="Evolución de precio"><h4>Evolución de precio · '+esc(v)+'</h4>'+chips+
-      '<div class="cv-ph-kpis"><div><small>Última venta</small><b>'+money(last.price,cur)+'</b></div><div><small>Media</small><b>'+money(mean,cur)+'</b></div><div><small>Ventas</small><b>'+total+'</b></div></div>'+
+    const list=salesListHTML(c,v);
+    if(!pts.length)return '<section class="cv-ph box" aria-label="Evolución de precio"><h4>Evolución de precio'+(variants.length?' · '+esc(v):'')+'</h4>'+chips+'<p class="source">Todavía no hay ventas cerradas registradas de esta carta'+(variants.length?' en este paralelo':'')+'. CardVault no inventa precios: solo usa ventas revisadas y las que tú añadas.</p>'+list+'<div class="cv-ph-actions">'+add+cmpBtn+report+'</div></section>';
+    const total=pts.reduce((n,p)=>n+p.n,0),mean=pts.reduce((n,p)=>n+p.eur*p.n,0)/total,last=pts[pts.length-1],age=daysSince(last.date);
+    const est=estimate(c,v);
+    const dots=k=>'<span class="cv-conf" aria-label="Confianza '+k+' de 5">'+'●'.repeat(k)+'<span class="cv-conf-off">'+'●'.repeat(5-k)+'</span></span>';
+    const estBox=est.value!=null?'<div class="cv-est"><div><small>Valor estimado</small><b>'+money(est.value,'EUR')+'</b></div><div><small>Confianza</small>'+dots(est.conf)+' <small>'+est.conf+'/5</small></div><p class="source cv-est-why">'+esc(est.why)+'.</p></div>':'';
+    const cut=range==='all'?null:Number(range);
+    const shown=cut?pts.filter(p=>{const a=daysSince(p.date);return a!==null&&a<=cut}):pts;
+    const rangeChips='<div class="cv-ph-chips cv-ph-ranges" role="group" aria-label="Periodo">'+RANGES.map(([k,l])=>'<button type="button" class="cv-ph-range" aria-pressed="'+(k===range)+'" data-range="'+k+'">'+l+'</button>').join('')+'</div>';
+    const chart=shown.length>1?lineSVG(shown.map(p=>({date:p.date,v:p.eur})),320,90,'Precio de '+c.name+' ('+v+') entre '+shown[0].date+' y '+shown[shown.length-1].date):(shown.length===pts.length?'<p class="source">Solo hay una venta: hace falta al menos otra para dibujar la evolución.</p>':'<p class="source">En este periodo hay '+(shown.length?'una sola venta':'ninguna venta')+'.</p>');
+    return '<section class="cv-ph box" aria-label="Evolución de precio"><h4>Evolución de precio · '+esc(v)+'</h4>'+chips+estBox+
+      '<div class="cv-ph-kpis"><div><small>Última venta</small><b>'+money(last.eur,cur)+'</b><small>'+esc(orig(last))+'</small></div><div><small>Media</small><b>'+money(mean,cur)+'</b></div><div><small>Ventas</small><b>'+total+'</b></div></div>'+
       '<p class="cv-ph-age'+(age!==null&&age>STALE_DAYS?' cv-ph-stale':'')+'">Último dato '+ageText(age)+(last.date?' ('+esc(last.date)+')':'')+(age!==null&&age>STALE_DAYS?' · precio antiguo, compruébalo antes de comprar o vender':'')+'</p>'+
-      chart+'<p class="source">Sin graduar. Ventas cerradas revisadas'+(pts.some(p=>p.mine)?' y tus referencias guardadas en este dispositivo':'')+'. Anuncios y estimaciones no cuentan.</p>'+
-      '<div class="cv-ph-actions">'+add+cmpBtn+report+'</div></section>';
+      (pts.length>1?rangeChips:'')+chart+'<p class="source">En euros; la moneda original va entre paréntesis. Sin graduar. Ventas cerradas revisadas'+(pts.some(p=>p.mine)?' y tus referencias guardadas en este dispositivo':'')+'. Anuncios, estimaciones y ventas que excluyas no cuentan.</p>'+
+      list+'<div class="cv-ph-actions">'+add+cmpBtn+report+'</div></section>';
+  }
+  function salesListHTML(c,v){
+    const rows=salePoints(c,{includeExcluded:true}).filter(p=>p.variant===v).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    if(!rows.length)return '';
+    const exc=rows.filter(p=>p.excluded).length;
+    return '<details class="cv-ph-sales"><summary>Ver las '+rows.length+' venta'+(rows.length===1?'':'s')+(exc?' · '+exc+' excluida'+(exc===1?'':'s'):'')+'</summary>'+rows.map(p=>{const e=eurOf(p);const rep=REPO_ISSUES+'?title='+encodeURIComponent('Venta errónea: '+c.code+' · '+c.name)+'&body='+encodeURIComponent('Carta: '+c.section+' · '+c.code+' · '+c.name+' ('+v+')\nVenta: '+p.date+' · '+p.price+' '+p.currency+' · '+p.source+(p.url?'\n'+p.url:'')+'\n\nMotivo (no pagada, otra carta, otro paralelo, graduada…):\n');
+      return '<div class="cv-ph-sale'+(p.excluded?' cv-ph-excluded':'')+'"><span><b>'+(e!=null?money(e,'EUR'):esc(p.price+' '+p.currency))+'</b>'+esc(e!=null?orig(p):' · sin cambio')+'<small>'+esc(p.date||'Fecha no indicada')+' · '+esc(p.source||'Fuente')+(p.mine?' · tuya':'')+(p.excluded?' · excluida':'')+'</small></span><span class="cv-ph-sale-act">'+(p.url&&/^https?:\/\//i.test(p.url)?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">Ver ↗</a>':'')+'<button type="button" class="btn" data-sale-toggle="'+esc(p.id)+'" data-on="'+(p.excluded?'0':'1')+'">'+(p.excluded?'Volver a contar':'Excluir')+'</button>'+(!p.mine?'<a href="'+esc(rep)+'" target="_blank" rel="noopener noreferrer">Reportar</a>':'')+'</span></div>'}).join('')+'<p class="source">Excluye las ventas no pagadas, de otra carta o erróneas: dejan de contar en el valor y en tu colección. Puedes volver a contarlas cuando quieras.</p></details>';
   }
 
-  function mountCard(c,variant){
+  function mountCard(c,variant,range){
     const panel=document.getElementById('cvPanel-market');if(!panel)return;
+    const wasOpen=!!panel.querySelector('.cv-ph-sales[open]');
     panel.querySelector('.cv-ph')?.remove();
-    panel.insertAdjacentHTML('afterbegin',cardBlockHTML(c,variant));
+    panel.insertAdjacentHTML('afterbegin',cardBlockHTML(c,variant,range));
     const host=panel.querySelector('.cv-ph');
-    host.querySelectorAll('.cv-ph-chip').forEach(b=>b.onclick=()=>mountCard(c,b.dataset.variant));
+    const v=host.querySelector('.cv-ph-chip[aria-pressed="true"]')?.dataset.variant||variant;
+    host.querySelectorAll('.cv-ph-chip').forEach(b=>b.onclick=()=>mountCard(c,b.dataset.variant,range));
+    host.querySelectorAll('.cv-ph-range').forEach(b=>b.onclick=()=>mountCard(c,v,b.dataset.range));
+    host.querySelectorAll('[data-sale-toggle]').forEach(b=>b.onclick=()=>{const on=b.dataset.on==='1';if(on&&!confirm('¿Excluir esta venta del valor estimado? Úsalo si no se pagó, es otra carta o el precio es erróneo.'))return;setExcluded(b.dataset.saleToggle,on);mountCard(c,v,range);const d=document.querySelector('#cvPanel-market .cv-ph-sales');if(d)d.open=true;if(typeof renderCollection==='function')try{renderCollection()}catch(e){}});
+    if(wasOpen){const d=host.querySelector('.cv-ph-sales');if(d)d.open=true}
     host.querySelector('.cv-ph-add').onclick=()=>goAddSale(c);
-    host.querySelector('.cv-ph-cmp').onclick=()=>{toggleCmp(c);mountCard(c,variant)};
+    host.querySelector('.cv-ph-cmp').onclick=()=>{toggleCmp(c);mountCard(c,v,range)};
   }
 
   function goAddSale(c){
@@ -228,5 +283,6 @@
     if(added){const days=Object.keys(h).sort();while(days.length>400)delete h[days.shift()];try{localStorage.setItem(VALUE_KEY,JSON.stringify(h))}catch{}}
     return added;
   }
-  window.cvPriceHistory={salePoints,snapshot,readHistory,mergeHistory,radarHits,cmpList,openCmp};
+  window.addEventListener('cv:fx',()=>{try{if(document.getElementById('modal')?.classList.contains('show')&&currentCard){const c=cards.find(x=>key(x)===currentCard);if(c&&document.querySelector('#cvPanel-market .cv-ph'))mountCard(c)}}catch(e){}});
+  window.cvPriceHistory={salePoints,snapshot,readHistory,mergeHistory,radarHits,cmpList,openCmp,estimate,isExcluded,setExcluded,readExcluded,mergeExcluded,saleId};
 })();

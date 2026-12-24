@@ -87,6 +87,28 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
     const href = await page.getByRole('link', { name: 'Reportar un error en esta carta' }).getAttribute('href');
     check('Reportar error abre una incidencia con la carta', href.startsWith('https://github.com/') && decodeURIComponent(href).includes('Base · 1 · Bukayo Saka'));
 
+    // Mejora 1: valor estimado con confianza y explicación, en euros con la moneda original, y ventas excluibles.
+    await page.getByRole('button', { name: 'Base', exact: true }).click();
+    const est = await page.locator('#cvPanel-market .cv-est').innerText().catch(() => '');
+    check('Valor estimado: importe, confianza de 1 a 5 y explicación', /Valor estimado\s+\d+,\d{2} €/.test(est) && /[1-5]\/5/.test(est) && /Mediana de \d+ ventas? de los últimos \d+ días/.test(est), est.replace(/\n/g, ' | '));
+    await page.evaluate(() => { cvFx.set({ date: '2026-12-24', rates: { USD: 1.25 } }); personalMarketRefs.push({ id: 'usd1', cardKey: 'Base|1|Bukayo Saka', collectionId: activeCollectionId, variant: 'Base', observation_type: 'sold_comp', price: 15, currency: 'USD', sale_date: new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10), sample_count: 1, source_name: 'TEST USD' }); openCard(encodeURIComponent('Base|1|Bukayo Saka')); window.cardVaultShowCardTab('market'); });
+    const usd = await page.locator('#cvPanel-market .cv-ph').innerText();
+    check('Moneda: la venta en dólares se pasa a euros y se ve la original', /Última venta\s+12,00 €\s*\(15,00 US\$\)/.test(usd) && /convertida a euros con el cambio del BCE del 2026-12-24/.test(usd), usd.replace(/\n/g, ' | ').slice(0, 300));
+    await page.locator('#cvPanel-market .cv-ph-sales summary').click();
+    page.once('dialog', d => d.accept());
+    await page.locator('#cvPanel-market .cv-ph-sale', { hasText: 'TEST USD' }).getByRole('button', { name: 'Excluir' }).click();
+    await page.waitForTimeout(200);
+    const exAfter = await page.locator('#cvPanel-market .cv-ph').innerText();
+    check('Excluir: la venta deja de contar en la última venta y queda marcada', !/15,00 US\$\)\s*\n?\s*Media/.test(exAfter) && /Última venta\s+12,00 €\s*\n/.test(exAfter) && /1 excluida/.test(exAfter), exAfter.replace(/\n/g, ' | ').slice(0, 300));
+    check('Excluir: se guarda en el dispositivo', await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('cardvault_excluded_sales_v1') || '{}')).includes('usd1')));
+    check('Excluir: tampoco cuenta en el precio de referencia', await page.evaluate(() => cvPriceHistory.salePoints(cards.find(c => key(c) === 'Base|1|Bukayo Saka')).every(p => p.id !== 'usd1')));
+    await page.locator('#cvPanel-market .cv-ph-sale', { hasText: 'TEST USD' }).getByRole('button', { name: 'Volver a contar' }).click();
+    check('Excluir: se puede volver a contar', await page.evaluate(() => !Object.keys(JSON.parse(localStorage.getItem('cardvault_excluded_sales_v1') || '{}')).includes('usd1')));
+    const rep = await page.locator('#cvPanel-market .cv-ph-sale').filter({ hasNotText: 'tuya' }).first().getByRole('link', { name: 'Reportar' }).getAttribute('href').catch(() => '');
+    check('Reportar: las ventas de la nube se pueden reportar con sus datos', rep.startsWith('https://github.com/') && /Venta%20err%C3%B3nea/.test(rep), rep.slice(0, 120));
+    await page.locator('#cvPanel-market .cv-ph-range[data-range="30"]').click();
+    check('Gráfica: rangos de tiempo (30 días, 90 días, 1 año, todo)', await page.locator('#cvPanel-market .cv-ph-range').count() === 4 && await page.locator('#cvPanel-market .cv-ph-range[aria-pressed="true"]').getAttribute('data-range') === '30');
+    await page.evaluate(() => { personalMarketRefs = personalMarketRefs.filter(r => r.id !== 'usd1'); });
     await page.getByRole('button', { name: '⇄ Comparar', exact: true }).click();
     check('Comparar: la carta queda marcada', (await page.getByRole('button', { name: '✓ En comparación' }).count()) === 1);
     await page.evaluate(() => { closeModal(); openCard(encodeURIComponent('Base|2|Malik Tillman')); window.cardVaultShowCardTab('market'); });
