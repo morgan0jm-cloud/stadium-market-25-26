@@ -412,6 +412,34 @@ async function newPage(browser, init, cloud) {
       check('Herramientas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 16. Carpetas: asignar, filtrar, valor por carpeta, renombrar y quitar sin borrar copias.
+    {
+      const seed = `if (!sessionStorage.a) { sessionStorage.a = 1; localStorage.setItem('sc_multi_collection_state_v1', JSON.stringify({ '${L}': { prices: {}, favs: [], sales: {}, watch: {}, collectionItems: [
+        { id: 'f-1', cardKey: 'Base|1|Jugador Ficticio 1', variant: 'Base', qty: 2, unitCost: 3, marketValue: 5 },
+        { id: 'f-2', cardKey: 'Base|2|Jugador Ficticio 2', variant: 'Base', qty: 1, unitCost: 1 } ] } })); localStorage.setItem('sc_active_collection_id', '${L}'); }`;
+      const { page, errors, ctx } = await newPage(browser, seed);
+      page.__policy = d => d.type() === 'prompt' ? d.accept('Para vender') : d.accept();
+      await page.evaluate(() => setActiveView('collection')); await page.waitForTimeout(500);
+      await page.evaluate(() => openCollectionGroup(document.querySelector('[data-cv-group*="Jugador Ficticio 1"]').getAttribute('data-cv-group'))); await page.waitForTimeout(200);
+      await page.selectOption('#cvGroupSheet [data-cv-folder]', '__new__'); await page.waitForTimeout(400);
+      const st = () => page.evaluate(() => JSON.parse(localStorage.getItem('sc_multi_collection_state_v1')));
+      let s1 = await st();
+      check('Carpetas: la copia queda guardada en la carpeta', s1[L].collectionItems.find(x => x.id === 'f-1').folder === 'Para vender');
+      await page.evaluate(() => closeCollectionGroup());
+      await page.click('[data-folder="Para vender"]'); await page.waitForTimeout(300);
+      const shown = await page.locator('[data-cv-group]').count();
+      const info = await page.$eval('.cv-folder-info', e => e.innerText).catch(() => '');
+      check('Carpetas: filtra y muestra copias, coste y valor de la carpeta', shown === 1 && /2 copia/.test(info) && /6,00/.test(info) && /10,00/.test(info), shown + ' · ' + info);
+      page.__policy = d => d.type() === 'prompt' ? d.accept('PC') : d.accept();
+      await page.click('[data-folder-rename]'); await page.waitForTimeout(300);
+      s1 = await st();
+      check('Carpetas: renombrar cambia todas sus copias', s1[L].collectionItems.find(x => x.id === 'f-1').folder === 'PC');
+      await page.click('[data-folder-delete]'); await page.waitForTimeout(300);
+      s1 = await st();
+      check('Carpetas: quitar la carpeta no borra copias', s1[L].collectionItems.length === 2 && !s1[L].collectionItems.some(x => x.folder));
+      check('Carpetas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
