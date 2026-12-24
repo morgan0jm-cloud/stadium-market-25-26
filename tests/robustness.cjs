@@ -43,7 +43,9 @@ const bigCards = Array.from({ length: 1138 }, (_, i) => ({ id: 'big-' + i, colle
 async function newPage(browser, init, cloud) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.route(u => !u.toString().startsWith(BASE), r => r.abort());
-  if (cloud) await ctx.route(/cdn\.jsdelivr\.net\/npm\/@supabase/, r => r.fulfill({ contentType: 'application/javascript', body: FAKE_SUPABASE }));
+  // Con nube simulada el supabase-js falso no puede cumplir el integrity del real: solo en estas pruebas se quita del HTML.
+  if (cloud) await ctx.route(u => { const x = new URL(u.toString()); return x.origin === BASE && (x.pathname === '/' || x.pathname === '/index.html'); }, async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/ integrity="[^"]*"/, '') }); });
+  if (cloud) await ctx.route(/(cdn\.jsdelivr\.net\/npm\/@supabase|\/assets\/vendor\/supabase-js-[\d.]+\.js)/, r => r.fulfill({ contentType: 'application/javascript', body: FAKE_SUPABASE }));
   await ctx.route(/supabase\.co/, r => {
     const u = decodeURIComponent(r.request().url());
     if (u.includes('/collections?')) return r.fulfill({ json: [{ id: L, name: 'Test Collection', season: '2025/26' }] });
@@ -194,6 +196,16 @@ async function newPage(browser, init, cloud) {
       const after = await page.evaluate(() => JSON.parse(localStorage.getItem('cardvault_value_history_v1') || '{}'));
       check('A7 nube: al restaurar recupera la evolución sin borrar la local', after['2026-11-01']?.value === 7 && after['2026-12-10']?.value === 12, JSON.stringify(after));
       check('A7 nube: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // 6c. A8: supabase-js se sirve desde el propio dominio con integrity, y funciona sin acceso a CDNs externos.
+    {
+      const { page, errors, ctx } = await newPage(browser);
+      const tag = await page.evaluate(() => { const s = [...document.scripts].find(x => /supabase/.test(x.src)); return s ? { src: s.src, integrity: s.integrity, cors: s.crossOrigin } : null; });
+      check('A8 supabase-js: se carga desde el propio dominio', !!tag && tag.src.startsWith(BASE + '/assets/vendor/'), JSON.stringify(tag));
+      check('A8 supabase-js: lleva integrity (SRI)', !!tag && /^sha384-/.test(tag.integrity || ''), JSON.stringify(tag));
+      check('A8 supabase-js: disponible aunque los CDNs externos estén bloqueados', await page.evaluate(() => typeof window.supabase?.createClient === 'function'));
+      check('A8: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
     // 7. Precios de referencia que no cargan: aviso con reintento en lugar de «sin precio» en silencio.
