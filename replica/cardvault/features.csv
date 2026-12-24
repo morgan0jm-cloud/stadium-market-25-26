@@ -1,0 +1,71 @@
+feature,area,estado,notas
+Acceso sin cuenta,general,yes,Todo funciona sin registro; datos en el navegador
+PWA instalable con modo sin conexión,general,yes,"manifest + sw.js red-primero (cardvault-shell-v161), botón Instalar"
+Selector de colección (281 productos),catálogo,partial,Carga dinámica de stadium_market.collections; lista muy larga sin buscador ni agrupación; 2 colecciones sin cartas avisan al elegirlas
+Catálogo local de reserva,catálogo,yes,catalog-data.js (Stadium Club Chrome 535 cartas) si Supabase no responde
+Checklist con orden natural por sección y número,catálogo,yes,checklistOrder
+Búsqueda por jugador/equipo/número/variante,catálogo,yes,Campo #search
+Búsqueda por código de carta (SC-9…),catálogo,yes,#cardNumberSearch
+Filtros sección/equipo/tipo/foto/estado,catálogo,yes,Panel plegable con chips de filtros activos
+Ordenar catálogo (8 criterios),catálogo,yes,"Original, nombre, equipo, número, rookies, en colección, con foto, con precio"
+Progreso de colección (% y pendientes),catálogo,yes,#checklistProgress
+Filtro «Pendientes de conseguir» (lo que falta),catálogo,partial,Solo como filtro; no hay lista de faltas exportable ni marca explícita de «busco»
+Paginación (36 por página),catálogo,yes,
+Favoritos (estrella),catálogo,yes,Vista Favoritos en menú Más
+Selección masiva y alta en bloque,catálogo,yes,toggleBulkMode / bulkAddToCollection
+Fotos de carta oficiales/verificadas,catálogo,partial,Cobertura muy baja (11 imágenes + 2 image_url según auditoría); 2/535 en la colección principal
+Escaneo de imágenes Cardmarket,catálogo,partial,startCardmarketImageScan; requiere sesión y Edge Function
+Buscador global en todas las colecciones,catálogo,yes,"explore-ui.js: botón «Todas», ficha de jugador, «más cartas de esta serie»"
+Probabilidades (odds) por configuración,catálogo,partial,Vista Probabilidades; la app solo lee las 1.000 primeras filas (UCC tiene 1.261)
+Variantes/paralelos canónicos con tirada,catálogo,partial,card_variants (557k); Team Sets solo Base
+Ficha de carta con pestañas,ficha,yes,Mi colección / Mercado / Más
+Alta rápida desde el checklist («+»),colección,yes,quick-add.js; 2 toques
+Alta desde ficha con variante/estado/coste/fecha/numeración,colección,yes,addCollectionItem con validación de numeración
+Lotes de compra y coste medio ponderado,colección,yes,ensurePurchaseLots / inventoryLotsCost
+Editar y eliminar ejemplar,colección,partial,Editar copia de otro producto exige descargar su catálogo (sin red no se puede; R8)
+Mi colección global (todas las colecciones),colección,yes,globalInventoryRecords
+Valor / invertido / resultado de la colección,colección,yes,Basado en valoración manual por copia
+Evolución del valor de la colección,colección,partial,Foto diaria local (cardvault_value_history_v1); no se sube a la nube
+Beneficio por jugador,colección,yes,#playerProfit
+Filtros y orden de Mi colección,colección,yes,"Producto, estado, destino, sección; 6 órdenes"
+Estado de inventario (para vender/intercambio/reservada),colección,yes,saleStatus
+Reparar/recolocar copias huérfanas,colección,yes,collection-repair.js con deshacer
+Registrar venta con consumo FIFO y reversión,ventas,yes,addSale / consumeInventoryLots / restoreInventoryLots
+Historial y panel de ventas (media/mediana),ventas,yes,renderSalesDashboard
+Exportar ventas CSV,ventas,yes,exportSalesCSV
+Calculadora de margen (comisión y envíos),ventas,yes,updateMargin
+Ventas cerradas en directo (130point vía ReefAPI),precios,partial,"/api/market-search; depende de REEFAPI_API_KEY, cupo en memoria por instancia; sin conversión de moneda"
+Fotos de ventas reales en la ficha,precios,yes,Se muestran sin guardar; filtro soldPhotoMatches
+Buscador «¿Cuánto pagar?» con mediana y margen,precios,yes,runPriceFinder / priceFinderLiveSales
+Guardar ventas encontradas como referencia propia,precios,yes,priceFinderSaveLive
+Señal de mercado (mín./mediana/máx. por moneda),precios,yes,Solo observaciones exact+reviewed con URL de ficha
+Observaciones curadas de Supabase,precios,partial,18 filas (auditoría); B1/B2 pendientes; sin cola de revisión en la UI
+Evolución de precio por carta (gráfica),precios,partial,Solo con ventas revisadas o propias; price_history vacía
+Referencias manuales de precio (Registros),precios,yes,Formulario + filtros de evidencia/tipo/revisión
+Comparables graduados (PSA/BGS/CGC/SGC),precios,yes,gradedMarketRefs (local)
+Precio Cardmarket.pro,precios,no,Edge Function cardmarket-prices sin clave (auditoría 3-12); exige sesión
+Ventas The Card API,precios,no,thecardapi-sales bloqueada por licencia
+Enlaces externos (eBay/130point/SCP/CardZone/Cardmarket/FootCards/Comps),precios,yes,Solo abren la web
+Radar de oportunidades (precio máximo),radar,yes,watch + avisos
+Comparador de cartas,radar,partial,cardvault_compare_v1; botón flotante
+Laboratorio de graduación PSA,herramientas,yes,calculateGrading con comisiones
+Backup JSON v4 (exportar),datos,yes,Incluye historial de valor
+Importar backup (con punto de recuperación previo),datos,yes,importJSON
+Añadir cartas desde archivo,datos,yes,addItemsFromFile (type cardvault-add-items)
+Exportar valoraciones/colección CSV,datos,yes,exportCSV
+Aviso de copia de seguridad pendiente,datos,yes,#cvBackupNag / cardvault_last_backup_v1
+Puntos de recuperación automáticos (IndexedDB),datos,yes,10 últimos; descargables
+Sincronización entre pestañas,datos,yes,Evento storage (data-safety.js)
+Almacenamiento persistente,datos,yes,navigator.storage.persist()
+Protección ante datos dañados / almacenamiento lleno,datos,yes,cvSafeParse / cvStorageFailed (excepto cardvault_graded_market_refs)
+Login por enlace mágico,nube,partial,signInWithOtp; no probado E2E; depende de supabase-js desde CDN
+Copia en la nube manual (guardar/restaurar),nube,partial,user_state JSON completo; restaura sustituyendo
+Sincronización automática con detección de conflicto,nube,partial,Escritura condicional por updated_at; pausa sin fusionar
+Fotos propias privadas,nube,partial,Bucket stadium-market-photos; no probado E2E
+Cuentas multiusuario / compartir colección,nube,no,
+Notificaciones de precio (push/email),radar,no,Radar solo dentro de la app
+Escáner de cartas por cámara,catálogo,no,Permissions-Policy permite cámara y hay selección de fotos de galería; sin reconocimiento de carta
+Índice de mercado / tendencias agregadas tipo CardLadder,precios,no,Sin price_history ni series por jugador/set
+Conversión de moneda,precios,no,Se separan monedas; no se convierten
+Multidioma,general,no,Solo español
+Pruebas automáticas Playwright,calidad,yes,"data-safety 57, price-history 35, robustness 68, layout 1 OK; visual-audit falla sin Supabase"
