@@ -77,6 +77,16 @@ async function newPage(browser, init, cloud) {
       check('Dato dañado: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 1b. A1: la clave de ventas graduadas dañada tampoco deja el catálogo vacío.
+    {
+      const { page, errors, ctx } = await newPage(browser, () => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.setItem('cardvault_graded_market_refs', '{roto'); } });
+      check('A1 ventas graduadas dañadas: el catálogo se pinta', await page.locator('#cards > *').count() > 0);
+      check('A1 ventas graduadas dañadas: se conserva el texto original aparte', await page.evaluate(() => localStorage.getItem('cardvault_corrupt_cardvault_graded_market_refs')) === '{roto');
+      await page.reload(); await page.waitForTimeout(2000);
+      check('A1 ventas graduadas dañadas: al recargar también funciona', await page.locator('#cards > *').count() > 0);
+      check('A1 ventas graduadas dañadas: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
     // 2. Catálogo de 1.138 cartas: se cargan todas aunque Supabase devuelva 1.000 por petición.
     {
       const { page, errors, ctx } = await newPage(browser);
