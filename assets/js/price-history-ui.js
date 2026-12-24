@@ -187,7 +187,19 @@
     for(const x of recs){const q=Number(x.qty||0);if(x.saleStatus==='Vendida'||!(q>0))continue;copies+=q;cost+=q*Number(x.unitCost||0);const m=Number(x.marketValue||0);if(m>0){value+=q*m;valued+=q}}
     return {value,cost,copies,valued};
   }
+  // Valor de cada carta por día (últimos 8 días), para la variación diaria por carta.
+  const CARD_DAY_KEY='cardvault_card_day_values_v1';
+  function readCardDays(){try{const v=JSON.parse(localStorage.getItem(CARD_DAY_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return {}}}
+  function snapshotCards(){
+    const recs=typeof globalInventoryRecords==='function'?globalInventoryRecords():[];const vals={};
+    for(const x of recs){const q=Number(x.qty||0),m=Number(x.marketValue||0);if(x.saleStatus==='Vendida'||!(q>0)||!(m>0))continue;const gk=x.collectionId+'::'+x.cardKey;vals[gk]=Math.round(((vals[gk]||0)+q*m)*100)/100}
+    const h=readCardDays(),day=new Date().toISOString().slice(0,10);h[day]=vals;const days=Object.keys(h).sort();while(days.length>8)delete h[days.shift()];
+    try{localStorage.setItem(CARD_DAY_KEY,JSON.stringify(h))}catch{}
+  }
+  function prevDay(h){const today=new Date().toISOString().slice(0,10);return Object.keys(h).filter(d=>d<today).sort().pop()||null}
+  function dayChange(gk,current){const h=readCardDays(),d=prevDay(h);if(!d)return null;const before=Number(h[d]?.[gk]);if(!(before>0)||!(current>0))return null;const diff=Math.round((current-before)*100)/100;return diff?{diff,since:d}:null}
   function snapshot(){
+    try{snapshotCards()}catch{}
     const t=totals();if(!(t.value>0))return readHistory();
     const h=readHistory(),day=new Date().toISOString().slice(0,10);
     h[day]={value:Math.round(t.value*100)/100,cost:Math.round(t.cost*100)/100,copies:t.copies,valued:t.valued};
@@ -203,7 +215,9 @@
     const body=pts.length>1
       ?lineSVG(pts,320,80,'Valor de la colección entre '+first.date+' y '+last.date)+'<small>'+esc(first.date)+' · '+money(first.v)+' → '+esc(last.date)+' · '+money(last.v)+' · <b class="'+(diff>=0?'cv-pos':'cv-neg')+'">'+(diff>=0?'+':'')+money(diff)+'</b></small>'
       :'<small>Primer registro: '+esc(last.date)+' · '+money(last.v)+'. CardVault guarda una foto del valor cada día que abres tu colección; con dos días ya verás la evolución.</small>';
-    summary.insertAdjacentHTML('afterend','<div id="cvValueHistory" class="cv-vh"><b>Evolución del valor</b>'+body+'<small class="source">Calculado con el valor de mercado que has puesto a cada copia. Se guarda solo en este dispositivo.</small></div>');
+    const pd=prevDay(h),dd=pd&&days[days.length-1]>pd?Math.round((last.v-h[pd].value)*100)/100:null;
+    const daily=dd?'<small class="cv-vh-day">Desde el '+esc(pd)+': <b class="'+(dd>=0?'cv-pos':'cv-neg')+'">'+(dd>0?'▲ +':'▼ ')+money(Math.abs(dd))+'</b></small>':'';
+    summary.insertAdjacentHTML('afterend','<div id="cvValueHistory" class="cv-vh"><b>Evolución del valor</b>'+daily+body+'<small class="source">Calculado con el valor de mercado que has puesto a cada copia. Se guarda solo en este dispositivo.</small></div>');
   }
   // ---- Panel de resumen (Mi colección) ----
   function renderPanel(){
@@ -284,5 +298,5 @@
     return added;
   }
   window.addEventListener('cv:fx',()=>{try{if(document.getElementById('modal')?.classList.contains('show')&&currentCard){const c=cards.find(x=>key(x)===currentCard);if(c&&document.querySelector('#cvPanel-market .cv-ph'))mountCard(c)}}catch(e){}});
-  window.cvPriceHistory={salePoints,snapshot,readHistory,mergeHistory,radarHits,cmpList,openCmp,estimate,isExcluded,setExcluded,readExcluded,mergeExcluded,saleId};
+  window.cvPriceHistory={salePoints,snapshot,readHistory,mergeHistory,dayChange,radarHits,cmpList,openCmp,estimate,isExcluded,setExcluded,readExcluded,mergeExcluded,saleId};
 })();

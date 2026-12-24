@@ -553,6 +553,41 @@ async function newPage(browser, init, cloud) {
       check('A9 selector: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 19. Mejora 4: alta sin precio de compra y con origen; no cuenta en el resultado, sí en el valor.
+    {
+      const seed = `if (!sessionStorage.a) { sessionStorage.a = 1; localStorage.setItem('sc_multi_collection_state_v1', JSON.stringify({ '${L}': { prices: {}, favs: [], sales: {}, watch: {}, collectionItems: [
+        { id: 'k-1', cardKey: 'Base|1|Jugador Ficticio 1', variant: 'Base', qty: 1, unitCost: 2, marketValue: 5 } ] } })); localStorage.setItem('sc_active_collection_id', '${L}'); }`;
+      const { page, errors, ctx } = await newPage(browser, seed);
+      await page.evaluate(() => cvQuickAdd.open(encodeURIComponent('Base|2|Jugador Ficticio 2'))); await page.waitForTimeout(200);
+      await page.selectOption('#qaOrigin', 'Sobre');
+      await page.click('[data-qa-save]'); await page.waitForTimeout(400);
+      const it = await page.evaluate(() => collectionItems.find(x => x.cardKey === 'Base|2|Jugador Ficticio 2'));
+      check('Alta sin precio: se guarda sin pedir precio, marcada como coste desconocido y con origen', !!it && it.costUnknown === true && it.origin === 'Sobre' && it.unitCost === 0, JSON.stringify(it));
+      await page.evaluate(() => { const x = collectionItems.find(x => x.cardKey === 'Base|2|Jugador Ficticio 2'); x.marketValue = 40; persist(); setActiveView('collection'); renderCollection(); }); await page.waitForTimeout(300);
+      const sum = await page.$eval('#collectionSummary', e => e.innerText);
+      check('Alta sin precio: el valor la incluye y el resultado no la cuenta como beneficio', /45,00 €/.test(sum) && /\+3,00 €/.test(sum) && /1 copia sin precio de compra/.test(sum), sum.replace(/\n/g, ' | ').slice(0, 220));
+      const tile = await page.locator('[data-cv-group*="Jugador Ficticio 2"]').innerText();
+      check('Alta sin precio: la carta indica «Sin precio de compra» en vez de un beneficio falso', /Sin precio de compra/.test(tile) && !/\+40,00/.test(tile), tile.replace(/\n/g, ' | '));
+      check('Alta sin precio: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // 20. Mejora 4: variación diaria por carta y de toda la colección.
+    {
+      const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+      const seed = `if (!sessionStorage.a) { sessionStorage.a = 1; localStorage.setItem('sc_multi_collection_state_v1', JSON.stringify({ '${L}': { prices: {}, favs: [], sales: {}, watch: {}, collectionItems: [
+        { id: 'd-1', cardKey: 'Base|1|Jugador Ficticio 1', variant: 'Base', qty: 1, unitCost: 2, marketValue: 5 } ] } })); localStorage.setItem('sc_active_collection_id', '${L}');
+        localStorage.setItem('cardvault_card_day_values_v1', JSON.stringify({ '${y}': { '${L}::Base|1|Jugador Ficticio 1': 3 } }));
+        localStorage.setItem('cardvault_value_history_v1', JSON.stringify({ '${y}': { value: 3, cost: 2, copies: 1, valued: 1 } })); }`;
+      const { page, errors, ctx } = await newPage(browser, seed);
+      await page.evaluate(() => setActiveView('collection')); await page.waitForTimeout(600);
+      const tile = await page.locator('[data-cv-group]').first().innerText();
+      check('Variación diaria: cada carta muestra el cambio desde ayer', /Hoy ▲ \+2,00 €/.test(tile), tile.replace(/\n/g, ' | '));
+      const vh = await page.$eval('#cvValueHistory', e => e.innerText).catch(() => '');
+      check('Variación diaria: la colección muestra el cambio desde el día anterior', new RegExp('Desde el ' + y + ': ▲ \\+2,00 €').test(vh), vh.replace(/\n/g, ' | ').slice(0, 200));
+      check('Variación diaria: se guarda el valor de hoy por carta', await page.evaluate(L => { const h = JSON.parse(localStorage.getItem('cardvault_card_day_values_v1')); return h[new Date().toISOString().slice(0, 10)]?.[L + '::Base|1|Jugador Ficticio 1'] === 5; }, L));
+      check('Variación diaria: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');

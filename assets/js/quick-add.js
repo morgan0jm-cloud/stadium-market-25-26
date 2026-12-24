@@ -17,7 +17,8 @@
   cardKeyOpen=k;const el=ensure();const img=cardImage(c);
   el.innerHTML=`<div class="cv-sheet-panel qa-panel"><div class="cv-sheet-head">${img?`<img src="${esc(img)}" alt="">`:`<span class="cv-tile-noimg">${esc(c.code)}</span>`}<div><b id="qaTitle">Añadir ${esc(c.name)}</b><small>#${esc(c.code)} · ${esc(c.section)}</small><small>${esc(activeCollection()?.name||'')}</small></div><button type="button" class="cv-close" data-qa-close aria-label="Cerrar">✕</button></div>
   <div class="qa-fields"><label>Paralelo<select id="qaVariant" class="input"></select></label>
-  <div class="qa-row"><label>Copias<input id="qaQty" class="input" type="number" min="1" step="1" value="1" inputmode="numeric"></label><label>Pagado por copia (€)<input id="qaCost" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label></div>
+  <div class="qa-row"><label>Copias<input id="qaQty" class="input" type="number" min="1" step="1" value="1" inputmode="numeric"></label><label>Pagado por copia (€)<input id="qaCost" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Opcional"></label></div>
+  <label>Origen<select id="qaOrigin" class="input"><option value="">Sin indicar</option><option>Compra</option><option>Sobre</option><option>Caja</option><option>Intercambio</option><option>Regalo</option><option>Otro</option></select></label>
   <label>Numeración (opcional)<input id="qaSerial" class="input" placeholder="Ej.: 76/150"></label></div>
   <button type="button" class="btn primary qa-save" data-qa-save>Añadir a mi colección</button>
   <button type="button" class="btn qa-more" data-qa-more>Más opciones (estado, fecha, notas…)</button></div>`;
@@ -34,7 +35,7 @@
   const prevCard=currentCard;currentCard=k;
   populateVariantSelect('ciVariant',c,variant);
   const set=(id,v)=>{const f=$(id);if(f)f.value=v};
-  set('ciVariant',variant);set('ciQty',String(qty));set('ciUnitCost',cost);set('ciMarketValue','');set('ciCondition','Raw / sin graduar');set('ciSaleStatus','En colección');set('ciDate',new Date().toISOString().slice(0,10));set('ciNotes','');set('ciSerialNumbers',serial);
+  set('ciVariant',variant);set('ciQty',String(qty));set('ciUnitCost',cost);set('ciMarketValue','');set('ciCondition','Raw / sin graduar');set('ciSaleStatus','En colección');set('ciDate',new Date().toISOString().slice(0,10));set('ciNotes','');set('ciSerialNumbers',serial);set('ciOrigin',$('qaOrigin')?.value||'');
   const before=copies();
   addCollectionItem();
   const added=copies()-before;
