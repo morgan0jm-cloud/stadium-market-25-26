@@ -11,7 +11,7 @@
   const money=(n,cur)=>Number(n).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(cur==='EUR'||!cur?'€':cur);
   const daysSince=d=>{const t=Date.parse(d);return isNaN(t)?null:Math.floor((Date.now()-t)/86400000)};
   const ageText=n=>n===null?'fecha desconocida':n<=0?'hoy':n===1?'hace 1 día':n<60?'hace '+n+' días':n<730?'hace '+Math.round(n/30)+' meses':'hace '+Math.round(n/365)+' años';
-  const isGraded=r=>!!String(r.grader||'').trim()||(r.condition&&/psa|bgs|sgc|cgc|graded/i.test(String(r.condition)));
+  const isGraded=r=>{if(String(r.grader||'').trim())return true;const c=String(r.condition||'');if(!c||/ungraded|non[- ]?graded|sin graduar|raw/i.test(c))return false;return /\b(psa|bgs|sgc|cgc)\b|graded|graduad/i.test(c)};
 
   // Ventas excluidas por el usuario (no pagadas, erróneas, otra carta). Se guardan en el dispositivo, el backup y la nube.
   const EXCL_KEY='cardvault_excluded_sales_v1';

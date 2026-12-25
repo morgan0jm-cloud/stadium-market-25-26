@@ -142,6 +142,23 @@ function marketObservationsHTML(c){
  const rows=marketObservationsFor(c).slice().sort((a,b)=>(b.sale_date||'').localeCompare(a.sale_date||''));if(!rows.length)return '';
  return '<div class="box" style="margin:8px 0;padding:10px"><b>Referencias de mercado por variante</b><p class="source">Las ventas, anuncios y estimaciones se distinguen. Los precios de paralelos no se aplican a la versión base; los resúmenes con enlace general tienen menor nivel de comprobación.</p>'+rows.map(r=>{const specific=marketUrlIsCardSpecific(r.source_url),verified=r.verification_status==='reviewed'&&r.match_level==='exact',type=({sold_comp:'Venta individual',sold_comp_summary:'Resumen de ventas · '+Number(r.sample_count||1)+' muestra(s)',listing:'Anuncio activo',estimate:'Estimación'})[r.observation_type]||'Referencia sin clasificar';return '<div class="market-modal-observation"><div><b>'+esc(r.variant)+'</b><small>'+esc(type)+' · '+esc(r.sale_date||r.created_at||'Fecha no indicada')+'</small></div><strong>'+Number(r.price).toLocaleString('es-ES',{style:'currency',currency:['EUR','USD','GBP','CAD','AUD'].includes(r.currency)?r.currency:'EUR'})+'</strong><span class="market-evidence '+(specific?'direct':'summary')+'">'+(verified?'Revisada · coincidencia exacta':r.verification_status==='pending_review'?'Pendiente de revisión':specific?'Enlace específico, sin validar':'Catálogo general')+'</span>'+(safeMarketUrl(r.source_url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(r.source_url)+'">'+(specific?'Comprobar ficha':'Consultar catálogo')+'</a>':'<small class="source">Enlace externo no válido</small>')+'</div>'}).join('')+'</div>';
 }
+// Ventas de stadium_market.price_history: se añaden como ventas cerradas revisadas, sin repetir las que ya
+// están en market_observations (misma carta, variante, fecha, precio y moneda). Solo lectura.
+async function cvMergePriceHistory(headers,byId){
+ const col=activeCollectionId;
+ const r=await sbFetchAll(SUPABASE_URL+'/rest/v1/price_history?select=id,card_variant_id,observed_at,price,currency,condition,source_url,card_variants!inner(card_id,variant_name,cards!inner(collection_id))&card_variants.cards.collection_id=eq.'+col+'&order=observed_at.desc,id&limit=1000',{headers});
+ if(!r.ok)throw new Error('price_history HTTP '+r.status);
+ const rows=await r.json();if(col!==activeCollectionId)return 0;
+ const sig=(cardId,variant,date,price,cur)=>[cardId,String(variant||'Base').trim().toLowerCase(),date,Number(price).toFixed(2),String(cur||'').toUpperCase()].join('|');
+ const seen=new Set();Object.values(marketObservationMap).flat().forEach(o=>seen.add(sig(o.card_id,o.variant,o.sale_date,o.price,o.currency)));
+ let added=0;
+ for(const h of rows){const v=h.card_variants||{};const d=byId.get(v.card_id);if(!d||d.collection_id!==col)continue;const date=String(h.observed_at||'').slice(0,10);if(!date||!(Number(h.price)>=0))continue;
+  const s0=sig(v.card_id,v.variant_name,date,h.price,h.currency);if(seen.has(s0))continue;seen.add(s0);
+  let host='';try{host=new URL(h.source_url).hostname.replace(/^www\./,'')}catch(e){}
+  const k=d.subset+'|'+d.card_number+'|'+d.player_name;
+  (marketObservationMap[k]||(marketObservationMap[k]=[])).push({id:'ph-'+h.id,card_id:v.card_id,card_variant_id:h.card_variant_id,variant:v.variant_name||'Base',price:Number(h.price),currency:String(h.currency||'EUR').toUpperCase(),sale_date:date,sample_count:1,condition:h.condition||'',source_name:host?'Historial de precios · '+host:'Historial de precios',source_url:h.source_url||'',notes:'Venta guardada en el historial de precios de CardVault.',observation_type:'sold_comp',verification_status:'reviewed',match_level:'exact',grader:null,grade:null,origin:'price_history'});added++}
+ return added;
+}
 async function loadMarketObservationsFromSupabase(){
  try{
   const headers={apikey:SUPABASE_PUBLISHABLE_KEY,'Accept-Profile':'stadium_market'};
@@ -149,6 +166,7 @@ async function loadMarketObservationsFromSupabase(){
   if(!or.ok)throw new Error('market_observations HTTP '+or.status);if(!cr.ok)throw new Error('cards HTTP '+cr.status);
   const [rows,dbCards]=await Promise.all([or.json(),cr.json()]);const byId=new Map(dbCards.map(x=>[x.id,x]));Object.keys(marketObservationMap).forEach(k=>delete marketObservationMap[k]);
   for(const r of rows){const d=byId.get(r.card_id);if(!d||d.collection_id!==activeCollectionId)continue;const k=d.subset+'|'+d.card_number+'|'+d.player_name;(marketObservationMap[k]||(marketObservationMap[k]=[])).push(r)}
+  try{await cvMergePriceHistory(headers,byId)}catch(e){console.warn('CardVault: price_history no disponible',e)}
   cvNotice('cvPriceAlert');window.cvMarketLoadFailed=false;
   render();if(typeof renderFavs==='function')renderFavs();if(typeof renderMarket==='function'&&activeView==='market')renderMarket();
  }catch(error){console.warn('Stadium Market: precios de Supabase pendientes',error);window.cvMarketLoadFailed=true;cvNotice('cvPriceAlert','No se han podido cargar los precios de referencia','Las cartas pueden aparecer sin precio aunque lo tengan. Tus datos y tus propios registros no se han tocado.',[{label:'Reintentar',run:()=>loadMarketObservationsFromSupabase()},{label:'Cerrar',run:()=>cvNotice('cvPriceAlert')}])}

@@ -23,6 +23,11 @@ const obs = [
   { card_id: 't1', variant: 'Base', price: 300, currency: 'EUR', sample_count: 1, observation_type: 'sold_comp', verification_status: 'reviewed', grader: 'PSA', grade: '10', sale_date: day(25) },
   { card_id: 't1', variant: 'Gold', price: 80, currency: 'EUR', sample_count: 1, observation_type: 'sold_comp', verification_status: 'reviewed', sale_date: day(90) }
 ];
+// price_history: una fila repetida de market_observations (Saka 14 € hace 40 días) y una nueva (Saka Gold 7 US$ hace 20 días).
+const phRows = [
+  { id: 1, card_variant_id: 'v1', observed_at: day(40) + 'T12:00:00+00:00', price: 14, currency: 'EUR', condition: 'Raw / sin graduar', source_url: 'https://example.test/saka', card_variants: { card_id: 't1', variant_name: 'Base', cards: { collection_id: L } } },
+  { id: 2, card_variant_id: 'v2', observed_at: day(20) + 'T12:00:00+00:00', price: 7, currency: 'USD', condition: 'Ungraded', source_url: 'https://example.test/tillman', card_variants: { card_id: 't1', variant_name: 'Gold', cards: { collection_id: L } } }
+];
 const item2 = { id: 't-ci2', cardKey: 'Base|1|Bukayo Saka', variant: 'Base', qty: 1, condition: 'Raw / sin graduar', unitCost: 3, marketValue: 0, saleStatus: 'En colección', notes: 'TEST' };
 const item3 = { id: 't-ci3', cardKey: 'Base|1|Bukayo Saka', variant: 'Base', qty: 1, condition: 'PSA 10', unitCost: 3, marketValue: 0, saleStatus: 'En colección', notes: 'TEST' };
 const item = { id: 't-ci1', cardKey: 'Base|1|Bukayo Saka', variant: 'Base', qty: 2, condition: 'Raw / sin graduar', unitCost: 5, marketValue: 21, saleStatus: 'En colección', notes: 'TEST' };
@@ -39,6 +44,7 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
       const u = decodeURIComponent(route.request().url());
       if (u.includes('/collections?')) return route.fulfill({ json: [{ id: L, name: 'Test Collection', season: '2025/26' }] });
       if (u.includes('/market_observations?')) return route.fulfill({ json: u.includes('verification_status=eq.reviewed') ? obs.filter(o => o.verification_status === 'reviewed' && /sold_comp/.test(o.observation_type)) : obs });
+      if (u.includes('/price_history?')) return route.fulfill({ json: phRows });
       if (u.includes('/cards?')) { const m = u.match(/player_name=eq\.([^&]+)/); return route.fulfill({ json: m ? cardsRows.filter(r => r.player_name === m[1]) : cardsRows }); }
       return route.fulfill({ json: [] });
     });
@@ -58,6 +64,11 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
     await page.goto(BASE);
     await page.waitForFunction(() => typeof marketObservationMap !== 'undefined' && Object.keys(marketObservationMap).length > 0, null, { timeout: 15000 });
     const inventoryBefore = await page.evaluate(() => localStorage.getItem('sc_collection_items'));
+    await page.waitForFunction(() => (marketObservationMap['Base|1|Bukayo Saka'] || []).some(r => r.origin === 'price_history'), null, { timeout: 8000 }).catch(() => {});
+    const ph = await page.evaluate(() => ({ t2: (marketObservationMap['Base|1|Bukayo Saka'] || []).filter(r => r.origin === 'price_history').map(r => r.variant + ' ' + r.price + ' ' + r.currency + ' ' + r.observation_type + ' ' + r.verification_status), sakaDup: (marketObservationMap['Base|1|Bukayo Saka'] || []).filter(r => Number(r.price) === 14).length, pts: cvPriceHistory.salePoints(cards.find(c => key(c) === 'Base|1|Bukayo Saka')).filter(p => p.variant === 'Gold').map(p => p.price + ' ' + p.currency) }));
+    check('price_history: la app lee sus ventas y las suma a la carta', ph.t2.length === 1 && /^Gold 7 USD sold_comp reviewed/.test(ph.t2[0]) && ph.pts.includes('7 USD'), JSON.stringify(ph));
+    check('Sin graduar: una venta «Ungraded» cuenta como sin graduar', ph.pts.includes('7 USD'), JSON.stringify(ph.pts));
+    check('price_history: no duplica una venta que ya está en market_observations', ph.sakaDup === 1, String(ph.sakaDup));
 
     await page.waitForSelector('#cvRadarBanner', { timeout: 8000 }).catch(() => {});
     const banner = await page.locator('#cvRadarBanner').count() ? await page.locator('#cvRadarBanner').innerText() : '';
