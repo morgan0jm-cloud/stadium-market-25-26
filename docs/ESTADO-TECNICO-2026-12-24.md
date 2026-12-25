@@ -59,3 +59,11 @@ Todo cubierto por pruebas en `tests/robustness.cjs`, junto con `data-safety`, `p
 - Moneda original guardada tal cual (15 en USD, 1 en EUR). 9 son resúmenes de varias ventas: price_history no tiene
   columna para el número de ventas, ese dato sigue en `market_observations.sample_count`.
 - Las 2 observaciones `pending_review` no se han copiado.
+
+## Revisión de observaciones (25-12-2026, autorizado por el propietario)
+
+- **B1** (Bellingham #19 Yellow /275, 2 ventas, media 9,50 USD, 19-11-2026): pasa a `reviewed` / `exact`, con la
+  aprobación anotada en `notes`. Solo se cambió esa fila.
+- **B2** (Haaland #55 Pink /250, 29,99 USD): sigue `pending_review`; su enlace es el catálogo general de Comps y no
+  permite comprobar la venta.
+- Recuento: 17 observaciones revisadas y 1 pendiente.
