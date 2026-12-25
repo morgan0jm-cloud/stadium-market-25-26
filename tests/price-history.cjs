@@ -196,6 +196,20 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
     const live2 = await page.locator('#priceFinderResult').innerText();
     check('Ventas en directo: repetir la búsqueda no duplica', !/guardada/.test(live2) && await page.evaluate(() => personalMarketRefs.length) === refsBefore + 2);
     check('Ventas en directo: las ventas guardadas aparecen en la evolución de la carta', await page.evaluate(k => cvPriceHistory.salePoints(cards.find(c => key(c) === k)).filter(p => p.mine && /130point/.test(p.source)).length === 2, await page.evaluate(() => key(priceFinderCard))));
+    // Mejora 2: cola de revisión en Registros. Lo pendiente no cuenta hasta que decides; solo cambia tus datos.
+    await page.evaluate(() => { closeModal?.(); setActiveView('market'); renderMarket(); });
+    const q = await page.locator('#cvReviewQueue').innerText().catch(() => '');
+    check('Cola de revisión: muestra solo la venta pendiente de la nube (500 €)', /Cola de revisión/.test(q) && /1 por revisar/.test(q) && /500,00\s€/.test(q) && !/tuya/.test(q), q.replace(/\n/g, ' | ').slice(0, 900));
+    const saka = () => page.evaluate(() => cvPriceHistory.salePoints(cards.find(c => key(c) === 'Base|1|Bukayo Saka')).some(p => p.price === 500));
+    check('Cola de revisión: lo pendiente no cuenta', !(await saka()));
+    await page.locator('#cvReviewQueue .cv-review-item', { hasText: '500,00' }).getByRole('button', { name: 'Contar para mí' }).click();
+    check('Cola de revisión: «Contar para mí» la suma a tus precios', await saka() && /Cuenta para ti/.test(await page.locator('#cvReviewQueue').innerText()));
+    check('Cola de revisión: la decisión se guarda en el dispositivo', await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('cardvault_review_ok_v1') || '{}')).length === 1));
+    await page.locator('#cvReviewQueue .cv-review-item', { hasText: '500,00' }).getByRole('button', { name: 'Deshacer' }).click();
+    await page.locator('#cvReviewQueue .cv-review-item', { hasText: '500,00' }).getByRole('button', { name: 'Descartar' }).click();
+    check('Cola de revisión: «Descartar» la deja fuera y se puede deshacer', !(await saka()) && /Descartada/.test(await page.locator('#cvReviewQueue').innerText()) && await page.locator('#cvReviewQueue .cv-review-item', { hasText: '500,00' }).getByRole('button', { name: 'Deshacer' }).count() === 1);
+    const rq = await page.locator('#cvReviewQueue').getByRole('link', { name: 'Reportar' }).getAttribute('href');
+    check('Cola de revisión: se puede reportar a CardVault', rq.startsWith('https://github.com/') && /Revisar%20venta/.test(rq));
     check('Inventario intacto tras guardar ventas', after === await page.evaluate(() => globalInventoryRecords().map(x => x.id + ':' + x.marketValue).sort().join(',')));
     check('Sin errores JavaScript', errors.length === 0, errors.join(' | '));
   } finally { await browser.close(); }

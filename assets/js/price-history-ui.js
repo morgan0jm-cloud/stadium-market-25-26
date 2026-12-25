@@ -19,6 +19,12 @@
   function saleId(r){return r.id?String(r.id):[r.source_url||r.source_name||'',String(r.sale_date||'').slice(0,10),Number(r.price),String(r.currency||'').toUpperCase(),String(r.variant||'Base').trim()].join('|')}
   function isExcluded(r){return !!readExcluded()[saleId(r)]}
   function setExcluded(id,on,reason){const m=readExcluded();if(on)m[id]={reason:reason||'manual',at:new Date().toISOString()};else delete m[id];try{localStorage.setItem(EXCL_KEY,JSON.stringify(m))}catch{}if(typeof persist==='function')try{window.scheduleCardVaultCloudSync?.()}catch{}}
+  // Revisión personal: observaciones pendientes que el usuario decide contar (solo para él).
+  const OK_KEY='cardvault_review_ok_v1';
+  function readReviewOk(){try{const v=JSON.parse(localStorage.getItem(OK_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return {}}}
+  function reviewOk(r){return !!readReviewOk()[saleId(r)]}
+  function setReviewOk(id,on){const m=readReviewOk();if(on)m[id]={at:new Date().toISOString()};else delete m[id];try{localStorage.setItem(OK_KEY,JSON.stringify(m))}catch{}try{window.scheduleCardVaultCloudSync?.()}catch{}}
+  function mergeReviewOk(src){if(!src||typeof src!=='object'||Array.isArray(src))return;const m=readReviewOk();Object.entries(src).forEach(([k,v])=>{if(!m[k]&&v&&typeof v==='object')m[k]=v});try{localStorage.setItem(OK_KEY,JSON.stringify(m))}catch{}}
   function mergeExcluded(src){if(!src||typeof src!=='object'||Array.isArray(src))return;const m=readExcluded();Object.entries(src).forEach(([k,v])=>{if(!m[k]&&v&&typeof v==='object')m[k]=v});try{localStorage.setItem(EXCL_KEY,JSON.stringify(m))}catch{}}
 
   // Ventas cerradas de una carta: revisadas en la nube + las que el usuario guardó en este dispositivo.
@@ -26,7 +32,7 @@
     const k=key(c),all=opts&&opts.includeExcluded;
     const mk=(r,mine)=>({id:saleId(r),price:Number(r.price),currency:String(r.currency||'EUR').toUpperCase(),date:String(r.sale_date||'').slice(0,10),n:Math.max(1,Number(r.sample_count)||1),variant:String(r.variant||'Base').trim()||'Base',source:r.source_name||(mine?'Tu referencia':''),url:r.source_url||'',mine,excluded:isExcluded(r)});
     const cloud=(typeof marketObservationMap!=='undefined'&&marketObservationMap[k]||[])
-      .filter(r=>SOLD.has(r.observation_type)&&r.verification_status==='reviewed'&&!isGraded(r)).map(r=>mk(r,false));
+      .filter(r=>SOLD.has(r.observation_type)&&(r.verification_status==='reviewed'||reviewOk(r))&&!isGraded(r)).map(r=>mk(r,false));
     const mine=(typeof personalMarketRefs!=='undefined'?personalMarketRefs:[])
       .filter(r=>r.cardKey===k&&(!r.collectionId||r.collectionId===activeCollectionId)&&SOLD.has(r.observation_type)).map(r=>mk(r,true));
     return cloud.concat(mine).filter(p=>p.price>0&&(all||!p.excluded));
@@ -298,5 +304,5 @@
     return added;
   }
   window.addEventListener('cv:fx',()=>{try{if(document.getElementById('modal')?.classList.contains('show')&&currentCard){const c=cards.find(x=>key(x)===currentCard);if(c&&document.querySelector('#cvPanel-market .cv-ph'))mountCard(c)}}catch(e){}});
-  window.cvPriceHistory={salePoints,snapshot,readHistory,mergeHistory,dayChange,radarHits,cmpList,openCmp,estimate,isExcluded,setExcluded,readExcluded,mergeExcluded,saleId};
+  window.cvPriceHistory={salePoints,snapshot,readHistory,mergeHistory,dayChange,radarHits,cmpList,openCmp,estimate,isExcluded,setExcluded,readExcluded,mergeExcluded,saleId,reviewOk,setReviewOk,readReviewOk,mergeReviewOk};
 })();
