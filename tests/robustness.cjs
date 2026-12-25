@@ -613,6 +613,26 @@ async function newPage(browser, init, cloud) {
       check('La busco: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 22. A13: sin onclick en línea en ninguna vista ni en la ficha (todo pasa por el gestor data-cv-act).
+    {
+      const seed = `if (!sessionStorage.a) { sessionStorage.a = 1; localStorage.setItem('sc_multi_collection_state_v1', JSON.stringify({ '${L}': { prices: {}, favs: [], sales: { 'Base|1|Jugador Ficticio 1': [{ id: 's1', date: '2026-01-01', gross: 5, qty: 1 }] }, watch: { 'Base|2|Jugador Ficticio 2': { max: 3, offer: 0 } }, collectionItems: [
+        { id: 'o-1', cardKey: 'Base|1|Jugador Ficticio 1', variant: 'Base', qty: 1, unitCost: 2, marketValue: 5 } ] } })); localStorage.setItem('sc_active_collection_id', '${L}'); }`;
+      const { page, errors, ctx } = await newPage(browser, seed);
+      const found = new Set();
+      const scan = async label => (await page.evaluate(() => [...document.querySelectorAll('[onclick]')].map(e => e.tagName + ' «' + (e.textContent || '').trim().slice(0, 25) + '» ' + e.getAttribute('onclick').slice(0, 40)))).forEach(x => found.add(label + ': ' + x));
+      for (const v of ['cards', 'collection', 'data', 'favorites', 'grading', 'market', 'odds', 'pricefinder', 'radar', 'tools']) { await page.evaluate(v => setActiveView(v), v); await page.waitForTimeout(150); await scan(v); }
+      await page.evaluate(() => openCard(encodeURIComponent('Base|1|Jugador Ficticio 1'))); await page.waitForTimeout(300);
+      await page.evaluate(() => document.querySelectorAll('#modal details').forEach(d => d.open = true)); await scan('ficha');
+      const bad = await page.evaluate(() => { const names = new Set([...document.querySelectorAll('[data-cv-act]')].map(e => e.dataset.cvAct)); for (const v of ['cards','collection','data','favorites','grading','market','odds','pricefinder','radar','tools']) { setActiveView(v); document.querySelectorAll('[data-cv-act]').forEach(e => names.add(e.dataset.cvAct)); } return [...names].filter(n => n !== 'pageMore' && (!CV_ACTIONS.has(n) || typeof n.split('.').reduce((o, p) => o == null ? o : o[p], window) !== 'function')); });
+      check('A13: cada data-cv-act está permitido y apunta a una función existente', bad.length === 0, bad.join(', '));
+      check('A13: index.html no tiene onclick en línea', !/onclick=/.test(require('fs').readFileSync(__dirname + '/../index.html', 'utf8')));
+      check('A13: ningún onclick en línea en vistas ni ficha', found.size === 0, [...found].slice(0, 6).join(' | '));
+      await page.evaluate(() => closeModal()); await page.evaluate(() => setActiveView('cards')); await page.waitForTimeout(200);
+      await page.locator('.cv-ctile-main').first().click(); await page.waitForTimeout(300);
+      check('A13: tocar una carta del catálogo sigue abriendo su ficha', await page.evaluate(() => document.getElementById('modal').classList.contains('show')));
+      check('A13: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');

@@ -65,7 +65,7 @@ window.scheduleCardVaultCloudSync=()=>{
    if(error)throw error;
    if(!data.length){statusEl.textContent='Aún no has subido fotos de esta carta.';gallery.innerHTML='';return}
    const prepared=await Promise.all(data.map(async row=>{const {data:signed,error}=await client.storage.from('stadium-market-photos').createSignedUrl(row.image_path,3600);if(error)throw error;return {...row,url:signed.signedUrl}}));
-   gallery.innerHTML=prepared.map(row=>'<div class="box" style="padding:7px"><img src="'+esc(row.url)+'" alt="Foto privada '+esc(row.variant)+'" style="width:100%;max-height:230px;object-fit:contain;border-radius:8px"><small>'+esc(row.variant)+' · '+new Date(row.created_at).toLocaleDateString('es-ES')+'</small><button type="button" class="btn" style="margin-top:5px" onclick="deleteUserCardPhoto(\''+encKey(row.id)+'\',\''+encKey(row.image_path)+'\')">Eliminar</button></div>').join('');
+   gallery.innerHTML=prepared.map(row=>'<div class="box" style="padding:7px"><img src="'+esc(row.url)+'" alt="Foto privada '+esc(row.variant)+'" style="width:100%;max-height:230px;object-fit:contain;border-radius:8px"><small>'+esc(row.variant)+' · '+new Date(row.created_at).toLocaleDateString('es-ES')+'</small><button type="button" class="btn" style="margin-top:5px" data-cv-act="deleteUserCardPhoto" data-cv-arg="'+encKey(row.id)+'" data-cv-arg2s="'+encKey(row.image_path)+'">Eliminar</button></div>').join('');
    statusEl.textContent=prepared.length+' foto(s) privada(s) guardada(s).';
   }catch(e){statusEl.textContent='No se pudieron cargar las fotos: '+e.message}
  };
@@ -79,7 +79,7 @@ window.scheduleCardVaultCloudSync=()=>{
   const variant=(variantEl?.value||'Base').trim()||'Base';
   let cardId=dbCardIdMap[currentCard];if(!cardId){await loadCardImagesFromSupabase();cardId=dbCardIdMap[currentCard]}
   if(!cardId){statusEl.textContent='No se ha podido identificar la carta. Prueba de nuevo.';return}
-  const button=document.querySelector('button[onclick="uploadUserCardPhoto()"]');if(button)button.disabled=true;
+  const button=document.querySelector('button[data-cv-act="uploadUserCardPhoto"]');if(button)button.disabled=true;
   let uploaded=0;
   try{
    for(let index=0;index<files.length;index++){
