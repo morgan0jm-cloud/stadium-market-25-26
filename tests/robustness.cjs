@@ -223,6 +223,9 @@ async function newPage(browser, init, cloud) {
       flags.marketFail = true;
       const { page, errors, ctx } = await newPage(browser);
       check('Precios: el fallo de carga se avisa', /No se han podido cargar los precios/.test(await page.locator('#cvPriceAlert').innerText().catch(() => '')));
+      const alertBox = await page.locator('#cvPriceAlert').boundingBox();
+      check('Precios: el aviso es una franja compacta (≤ 64 px a 390 px)', !!alertBox && alertBox.height <= 64, JSON.stringify(alertBox));
+      check('Precios: la explicación sigue disponible para lectores de pantalla', /Tus datos y tus propios registros no se han tocado/.test(await page.locator('#cvPriceAlert').textContent()));
       flags.marketFail = false;
       await page.click('#cvPriceAlert [data-notice-action="0"]');
       await page.waitForTimeout(1500);
@@ -586,6 +589,28 @@ async function newPage(browser, init, cloud) {
       check('Variación diaria: la colección muestra el cambio desde el día anterior', new RegExp('Desde el ' + y + ': ▲ \\+2,00 €').test(vh), vh.replace(/\n/g, ' | ').slice(0, 200));
       check('Variación diaria: se guarda el valor de hoy por carta', await page.evaluate(L => { const h = JSON.parse(localStorage.getItem('cardvault_card_day_values_v1')); return h[new Date().toISOString().slice(0, 10)]?.[L + '::Base|1|Jugador Ficticio 1'] === 5; }, L));
       check('Variación diaria: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // 21. «La busco»: marcar con un toque desde la ficha; queda en el radar y la miniatura lo indica.
+    {
+      const { page, errors, ctx } = await newPage(browser, `if (!sessionStorage.a) { sessionStorage.a = 1; localStorage.setItem('sc_active_collection_id', '${L}'); }`);
+      const k = 'Base|3|Jugador Ficticio 3';
+      await page.evaluate(k => openCard(encodeURIComponent(k)), k); await page.waitForTimeout(300);
+      const btn = page.locator('#cvWantBtn');
+      const vs = await page.evaluate(() => ({ opts: [...document.querySelectorAll('#ciVariant option')].map(o => o.textContent), hint: document.getElementById('ciVariantSourceHint')?.textContent || '' }));
+      check('Variantes: sin paralelos en el catálogo, la ficha dice «sin paralelos verificados» y no afirma que la Base esté verificada', /sin paralelos verificados/i.test(vs.hint) && !/Solo se ha verificado/.test(vs.hint), JSON.stringify(vs));
+      check('La busco: botón en la ficha', await btn.count() === 1 && /La busco/.test(await btn.innerText()) && (await btn.getAttribute('aria-pressed')) === 'false');
+      await btn.click(); await page.waitForTimeout(200);
+      check('La busco: un toque la añade al radar y se guarda', await page.evaluate(({ k, L }) => !!watch[k] && !!JSON.parse(localStorage.getItem('sc_multi_collection_state_v1'))[L].watch[k], { k, L }) && (await btn.getAttribute('aria-pressed')) === 'true');
+      await page.evaluate(() => { closeModal(); setActiveView('cards'); render(); }); await page.waitForTimeout(300);
+      check('La busco: la miniatura muestra «Busco»', /Busco/.test(await page.locator('.card.cv-ctile', { hasText: 'Jugador Ficticio 3' }).first().innerText()));
+      await page.evaluate(k => openCard(encodeURIComponent(k)), k); await page.waitForTimeout(200);
+      await page.click('#cvWantBtn'); await page.waitForTimeout(200);
+      check('La busco: otro toque la quita', await page.evaluate(k => !watch[k], k));
+      await page.evaluate(k => { watch[k] = { max: 20, offer: 0 }; persist(); openCard(encodeURIComponent(k)); }, k); await page.waitForTimeout(200);
+      page.__policy = d => d.dismiss(); await page.click('#cvWantBtn'); page.__policy = null; await page.waitForTimeout(200);
+      check('La busco: si tiene precio objetivo pide confirmación antes de quitarla', await page.evaluate(k => watch[k] && watch[k].max === 20, k));
+      check('La busco: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
   } finally { await browser.close(); }
