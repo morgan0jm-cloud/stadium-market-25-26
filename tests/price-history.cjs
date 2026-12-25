@@ -21,12 +21,14 @@ const obs = [
   { card_id: 't1', variant: 'Base', price: 99, currency: 'EUR', sample_count: 1, observation_type: 'listing', verification_status: 'reviewed', sale_date: day(30) },
   { card_id: 't1', variant: 'Base', price: 500, currency: 'EUR', sample_count: 1, observation_type: 'sold_comp', verification_status: 'pending', sale_date: day(30) },
   { card_id: 't1', variant: 'Base', price: 300, currency: 'EUR', sample_count: 1, observation_type: 'sold_comp', verification_status: 'reviewed', grader: 'PSA', grade: '10', sale_date: day(25) },
+  { card_id: 't1', card_variant_id: 'v9', variant: 'Aqua Wave Refractor /199', price: 33, currency: 'EUR', sample_count: 1, observation_type: 'sold_comp', verification_status: 'reviewed', match_level: 'exact', sale_date: day(60) },
   { card_id: 't1', variant: 'Gold', price: 80, currency: 'EUR', sample_count: 1, observation_type: 'sold_comp', verification_status: 'reviewed', sale_date: day(90) }
 ];
 // price_history: una fila repetida de market_observations (Saka 14 € hace 40 días) y una nueva (Saka Gold 7 US$ hace 20 días).
 const phRows = [
   { id: 1, card_variant_id: 'v1', observed_at: day(40) + 'T12:00:00+00:00', price: 14, currency: 'EUR', condition: 'Raw / sin graduar', source_url: 'https://example.test/saka', card_variants: { card_id: 't1', variant_name: 'Base', cards: { collection_id: L } } },
   { id: 2, card_variant_id: 'v2', observed_at: day(20) + 'T12:00:00+00:00', price: 7, currency: 'USD', condition: 'Ungraded', source_url: 'https://example.test/tillman', card_variants: { card_id: 't1', variant_name: 'Gold', cards: { collection_id: L } } }
+  ,{ id: 3, card_variant_id: 'v9', observed_at: day(60) + 'T12:00:00+00:00', price: 33, currency: 'EUR', condition: 'Raw / sin graduar', source_url: 'https://example.test/aqua', card_variants: { card_id: 't1', variant_name: 'Aqua Wave /199', cards: { collection_id: L } } }
 ];
 const item2 = { id: 't-ci2', cardKey: 'Base|1|Bukayo Saka', variant: 'Base', qty: 1, condition: 'Raw / sin graduar', unitCost: 3, marketValue: 0, saleStatus: 'En colección', notes: 'TEST' };
 const item3 = { id: 't-ci3', cardKey: 'Base|1|Bukayo Saka', variant: 'Base', qty: 1, condition: 'PSA 10', unitCost: 3, marketValue: 0, saleStatus: 'En colección', notes: 'TEST' };
@@ -69,6 +71,7 @@ const store = { [L]: { prices: {}, favs: [], sales: {}, watch, collectionItems: 
     check('price_history: la app lee sus ventas y las suma a la carta', ph.t2.length === 1 && /^Gold 7 USD sold_comp reviewed/.test(ph.t2[0]) && ph.pts.includes('7 USD'), JSON.stringify(ph));
     check('Sin graduar: una venta «Ungraded» cuenta como sin graduar', ph.pts.includes('7 USD'), JSON.stringify(ph.pts));
     check('price_history: no duplica una venta que ya está en market_observations', ph.sakaDup === 1, String(ph.sakaDup));
+    check('price_history: tampoco la duplica si el nombre de la variante está escrito distinto (mismo card_variant_id)', await page.evaluate(() => (marketObservationMap['Base|1|Bukayo Saka'] || []).filter(r => Number(r.price) === 33).length) === 1);
 
     await page.waitForSelector('#cvRadarBanner', { timeout: 8000 }).catch(() => {});
     const banner = await page.locator('#cvRadarBanner').count() ? await page.locator('#cvRadarBanner').innerText() : '';

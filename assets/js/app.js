@@ -150,10 +150,10 @@ async function cvMergePriceHistory(headers,byId){
  if(!r.ok)throw new Error('price_history HTTP '+r.status);
  const rows=await r.json();if(col!==activeCollectionId)return 0;
  const sig=(cardId,variant,date,price,cur)=>[cardId,String(variant||'Base').trim().toLowerCase(),date,Number(price).toFixed(2),String(cur||'').toUpperCase()].join('|');
- const seen=new Set();Object.values(marketObservationMap).flat().forEach(o=>seen.add(sig(o.card_id,o.variant,o.sale_date,o.price,o.currency)));
+ const seen=new Set();const sigCv=(cv,date,price,cur)=>cv?['cv',cv,date,Number(price).toFixed(2),String(cur||'').toUpperCase()].join('|'):'';Object.values(marketObservationMap).flat().forEach(o=>{seen.add(sig(o.card_id,o.variant,o.sale_date,o.price,o.currency));if(o.card_variant_id)seen.add(sigCv(o.card_variant_id,o.sale_date,o.price,o.currency))});
  let added=0;
  for(const h of rows){const v=h.card_variants||{};const d=byId.get(v.card_id);if(!d||d.collection_id!==col)continue;const date=String(h.observed_at||'').slice(0,10);if(!date||!(Number(h.price)>=0))continue;
-  const s0=sig(v.card_id,v.variant_name,date,h.price,h.currency);if(seen.has(s0))continue;seen.add(s0);
+  const s0=sig(v.card_id,v.variant_name,date,h.price,h.currency),s1=sigCv(h.card_variant_id,date,h.price,h.currency);if(seen.has(s0)||(s1&&seen.has(s1)))continue;seen.add(s0);if(s1)seen.add(s1);
   let host='';try{host=new URL(h.source_url).hostname.replace(/^www\./,'')}catch(e){}
   const k=d.subset+'|'+d.card_number+'|'+d.player_name;
   (marketObservationMap[k]||(marketObservationMap[k]=[])).push({id:'ph-'+h.id,card_id:v.card_id,card_variant_id:h.card_variant_id,variant:v.variant_name||'Base',price:Number(h.price),currency:String(h.currency||'EUR').toUpperCase(),sale_date:date,sample_count:1,condition:h.condition||'',source_name:host?'Historial de precios · '+host:'Historial de precios',source_url:h.source_url||'',notes:'Venta guardada en el historial de precios de CardVault.',observation_type:'sold_comp',verification_status:'reviewed',match_level:'exact',grader:null,grade:null,origin:'price_history'});added++}
