@@ -49,3 +49,13 @@ Todo cubierto por pruebas en `tests/robustness.cjs`, junto con `data-safety`, `p
 - No hay ventas en directo hasta tener una API oficial (eBay Browse/Marketplace Insights o Cardmarket).
 - Sin prueba E2E con dos dispositivos reales ni en un Android físico.
 - `app.js` sigue siendo grande (A13).
+
+## price_history (25-12-2026, autorizado por el propietario)
+
+- Se han copiado a `stadium_market.price_history` las **16 ventas revisadas y exactas** de `market_observations`
+  (sin graduar, con variante), del 08-11-2026 al 26-11-2026. Solo INSERT: no se cambió el esquema, ni RLS, ni
+  `market_observations` (sigue con 18 filas).
+- La copia es idempotente: no repite una fila con la misma variante, fecha, precio, moneda y enlace.
+- Moneda original guardada tal cual (15 en USD, 1 en EUR). 9 son resúmenes de varias ventas: price_history no tiene
+  columna para el número de ventas, ese dato sigue en `market_observations.sample_count`.
+- Las 2 observaciones `pending_review` no se han copiado.
