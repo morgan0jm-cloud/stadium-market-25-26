@@ -67,3 +67,5 @@ Todo cubierto por pruebas en `tests/robustness.cjs`, junto con `data-safety`, `p
 - **B2** (Haaland #55 Pink /250, 29,99 USD): sigue `pending_review`; su enlace es el catálogo general de Comps y no
   permite comprobar la venta.
 - Recuento: 17 observaciones revisadas y 1 pendiente.
+- **B1**: variante confirmada por el propietario (Yellow Refractor /275, `card_variant_id` 934c2a11-…) y copiada a
+  `price_history` (9,50 USD, 19-11-2026). `price_history`: 17 filas.
