@@ -640,6 +640,8 @@ async function newPage(browser, init, cloud) {
       await page.evaluate(() => openCard(encodeURIComponent('Base|1|Jugador Ficticio 1'))); await page.waitForTimeout(300);
       check('A13: la ficha sigue mostrando la sección de ventas y Cardmarket', /Cardmarket/.test(await page.locator('#modal').innerText()));
       await page.evaluate(() => closeModal());
+      const mod3 = await page.evaluate(() => ({ script: !!document.querySelector('script[src="/assets/js/cardmarket-images.js"]'), fn: typeof startCardmarketImageScan === 'function' && typeof stopCardmarketImageScan === 'function' }));
+      check('A13: el escaneo de imágenes de Cardmarket va en cardmarket-images.js y sigue disponible', mod3.script && mod3.fn && !/function startCardmarketImageScan\(/.test(require('fs').readFileSync(__dirname + '/../assets/js/app.js', 'utf8')), JSON.stringify(mod3));
       check('A13: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
