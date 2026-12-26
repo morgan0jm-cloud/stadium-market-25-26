@@ -630,6 +630,11 @@ async function newPage(browser, init, cloud) {
       await page.evaluate(() => closeModal()); await page.evaluate(() => setActiveView('cards')); await page.waitForTimeout(200);
       await page.locator('.cv-ctile-main').first().click(); await page.waitForTimeout(300);
       check('A13: tocar una carta del catálogo sigue abriendo su ficha', await page.evaluate(() => document.getElementById('modal').classList.contains('show')));
+      const mod = await page.evaluate(() => ({ script: !!document.querySelector('script[src="/assets/js/price-finder.js"]'), fn: typeof runPriceFinder === 'function' && typeof priceFinderLiveSales === 'function' }));
+      check('A13: Precios va en su propio módulo (price-finder.js) y sigue disponible', mod.script && mod.fn && !/function runPriceFinder\(/.test(require('fs').readFileSync(__dirname + '/../assets/js/app.js', 'utf8')), JSON.stringify(mod));
+      await page.evaluate(() => setActiveView('pricefinder')); await page.fill('#priceFinderSearch', 'Jugador Ficticio 1'); await page.waitForTimeout(400);
+      await page.evaluate(() => document.getElementById('priceFinderAnalyse').click()); await page.waitForTimeout(300);
+      check('A13: «Analizar» en Precios sigue respondiendo', ((await page.locator('#priceFinderResult').innerText()) || '').trim().length > 0);
       check('A13: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
