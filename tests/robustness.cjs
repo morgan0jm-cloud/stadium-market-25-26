@@ -635,6 +635,11 @@ async function newPage(browser, init, cloud) {
       await page.evaluate(() => setActiveView('pricefinder')); await page.fill('#priceFinderSearch', 'Jugador Ficticio 1'); await page.waitForTimeout(400);
       await page.evaluate(() => document.getElementById('priceFinderAnalyse').click()); await page.waitForTimeout(300);
       check('A13: «Analizar» en Precios sigue respondiendo', ((await page.locator('#priceFinderResult').innerText()) || '').trim().length > 0);
+      const mod2 = await page.evaluate(() => ({ script: !!document.querySelector('script[src="/assets/js/card-market.js"]'), fn: ['refreshCardMarketPrice', 'cardSoldPhotosHTML', 'loadCardSoldPhotos', 'cardSalesLiveHTML', 'refreshCardSales', 'cvLiveSalesOn'].every(n => typeof window[n] === 'function') }));
+      check('A13: Cardmarket y ventas de la ficha van en card-market.js y siguen disponibles', mod2.script && mod2.fn && !/function refreshCardMarketPrice\(/.test(require('fs').readFileSync(__dirname + '/../assets/js/app.js', 'utf8')), JSON.stringify(mod2));
+      await page.evaluate(() => openCard(encodeURIComponent('Base|1|Jugador Ficticio 1'))); await page.waitForTimeout(300);
+      check('A13: la ficha sigue mostrando la sección de ventas y Cardmarket', /Cardmarket/.test(await page.locator('#modal').innerText()));
+      await page.evaluate(() => closeModal());
       check('A13: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
