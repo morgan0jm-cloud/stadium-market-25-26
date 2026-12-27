@@ -645,6 +645,23 @@ async function newPage(browser, init, cloud) {
       check('A13: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 23. Foto de ejemplo del diseño: una carta sin foto muestra la de otra del mismo subset, marcada como ejemplo y sin contar como foto propia.
+    {
+      const { page, errors, ctx } = await newPage(browser, `localStorage.setItem('sc_active_collection_id', '${L}');`);
+      const img = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="14"><rect width="10" height="14" fill="red"/></svg>');
+      const before = await page.evaluate(() => cards.filter(c => c.section === 'Base' && !cardImage(c)).length);
+      await page.evaluate(img => { const k = 'Base|1|Jugador Ficticio 1'; supabaseImageMap[k] = img; imageStatusMap[k] = 'official_preview'; imageNoteMap[k] = { parallel: '', source: 'Prueba' }; cvBuildSampleImages(); setActiveView('cards'); render(); }, img);
+      await page.waitForTimeout(300);
+      const r = await page.evaluate(() => { const c = cards.find(x => key(x) === 'Base|2|Jugador Ficticio 2'); const s = cardSample(c); return { s: !!s && s.name === 'Jugador Ficticio 1', own: cardImage(c), self: cardSample(cards.find(x => key(x) === 'Base|1|Jugador Ficticio 1')) }; });
+      check('Ejemplo de diseño: la carta sin foto recibe la del mismo subset, sin cambiar su foto propia', before > 1 && r.s && r.own === '' && r.self === null);
+      const tile = page.locator('.card.cv-ctile', { hasText: 'Jugador Ficticio 2' }).first();
+      check('Ejemplo de diseño: la miniatura lo marca como «Ejemplo»', await tile.locator('img.cv-sample-img').count() === 1 && /Ejemplo/.test(await tile.innerText()));
+      await page.evaluate(() => openCard(encodeURIComponent('Base|2|Jugador Ficticio 2'))); await page.waitForTimeout(300);
+      check('Ejemplo de diseño: la ficha avisa de que no es esta carta', /No es esta carta/i.test(await page.locator('#modal').innerText()));
+      check('Ejemplo de diseño: no cuenta en el filtro «con foto»', await page.evaluate(() => !cardImage(cards.find(x => key(x) === 'Base|2|Jugador Ficticio 2'))));
+      check('Ejemplo de diseño: sin errores JavaScript', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');
