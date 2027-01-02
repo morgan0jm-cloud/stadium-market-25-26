@@ -17,3 +17,9 @@ CardVault; no se ha creado ninguna ni se ha introducido ninguna clave.
 - Las ventas cerradas (Marketplace Insights) entrarían por el circuito ya probado (`CV_LIVE_SALES_ENABLED`): filtro de
   carta exacta, sin duplicar, en euros con la moneda original y excluibles.
 - No se guardan fotos de vendedores.
+
+## Fotos de anuncios de eBay (2027-01-02)
+- `/api/ebay-photos?q=` usa la Browse API oficial (OAuth de aplicación, scope `https://api.ebay.com/oauth/api_scope`).
+- Claves solo en Vercel: `EBAY_CLIENT_ID` (App ID) y `EBAY_CLIENT_SECRET` (Cert ID). Sin ellas responde 503 y la ficha oculta el bloque.
+- La ficha sin foto propia pide fotos automáticamente; se muestran con enlace al anuncio, avisando de que puede ser otro paralelo. No se guardan ni en el dispositivo ni en Supabase.
+- Límite: 20 búsquedas por minuto e IP en el endpoint; respuestas cacheadas 1 h en la CDN.

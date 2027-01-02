@@ -52,6 +52,9 @@
     const head = modal.querySelector('.cv-card-head');
     const sold = document.querySelector('#modalPhoto #cardSoldPhotos');
     if (head && sold) { modal.querySelectorAll('.cv-card-modal > #cardSoldPhotos').forEach(x => x.remove()); head.after(sold); }
+    // Sin foto propia: se piden fotos de anuncios de eBay automáticamente (si la API está activada).
+    const eb = modal.querySelector('.cv-ebay-photos [data-cv-act="loadEbayPhotos"]');
+    if (eb && typeof loadEbayPhotos === 'function' && !document.querySelector('#cvModalArt .card-photo-wrap:not(.cv-sample)')) loadEbayPhotos(eb.dataset.cvArg, true);
     decorateOwned();
   }
 

@@ -1332,3 +1332,4 @@ header.cv-appbar .cv-colpick-btn{order:10;flex:1 1 100%;width:100%}
 .cv-prov.cv-prov-sample{background:#5b6470;color:#fff}
 .card-photo-wrap.cv-sample img{opacity:.6;filter:saturate(.6)}
 .photo-provenance.sample{background:#5b6470;color:#fff;border-color:#5b6470;text-transform:none;letter-spacing:0;white-space:normal;line-height:1.3}
+.cv-ebay-photos{display:grid;gap:6px;margin-top:10px}

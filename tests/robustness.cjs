@@ -662,6 +662,29 @@ async function newPage(browser, init, cloud) {
       check('Ejemplo de diseño: sin errores JavaScript', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // 24. Fotos de eBay: la ficha sin foto propia pide fotos de anuncios, filtra por jugador y número, enlaza y avisa; sin claves no estorba.
+    {
+      const { page, errors, ctx } = await newPage(browser, `localStorage.setItem('sc_active_collection_id', '${L}');`);
+      const img = 'https://i.ebayimg.com/images/g/test/s-l500.jpg';
+      let calls = 0;
+      await ctx.route('**/api/ebay-photos**', r => { calls++; r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, items: [
+        { title: '2025 Topps Jugador Ficticio 2 #2 Refractor', image: img, url: 'https://www.ebay.co.uk/itm/1' },
+        { title: 'Otro Jugador #2 Topps', image: img, url: 'https://www.ebay.co.uk/itm/2' } ] }) }); });
+      await ctx.route('https://i.ebayimg.com/**', r => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="14"/>' }));
+      await page.evaluate(() => openCard(encodeURIComponent('Base|2|Jugador Ficticio 2'))); await page.waitForTimeout(800);
+      const box = page.locator('#modal .cv-ebay-photos');
+      check('eBay: la ficha sin foto pide fotos automáticamente', calls === 1 && await box.count() === 1);
+      check('eBay: solo enseña anuncios del mismo jugador y número, con enlace', await box.locator('figure').count() === 1 && await box.locator('a[href="https://www.ebay.co.uk/itm/1"]').count() === 1);
+      check('eBay: avisa de que puede ser otro paralelo y que no se guarda', /otro paralelo/i.test(await box.innerText()) && /no se guardan/i.test(await box.innerText()));
+      check('eBay: la ficha incluye el enlace a Fotos en Google', await page.locator('#modal a[href^="https://www.google.com/search?tbm=isch"]').count() >= 1);
+      check('eBay: no se guarda nada en el dispositivo', !/ebayimg/.test(await page.evaluate(() => JSON.stringify(localStorage))));
+      await page.evaluate(() => closeModal());
+      await ctx.unroute('**/api/ebay-photos**');
+      await ctx.route('**/api/ebay-photos**', r => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, code: 'EBAY_NOT_CONFIGURED', error: 'faltan claves' }) }));
+      await page.evaluate(() => { for (const k in cvEbayCache) delete cvEbayCache[k]; openCard(encodeURIComponent('Base|3|Jugador Ficticio 3')); }); await page.waitForTimeout(800);
+      check('eBay: sin claves en Vercel el bloque desaparece sin errores', await page.locator('#modal .cv-ebay-photos').count() === 0 && errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
   } finally { await browser.close(); }
   const ok = results.filter(Boolean).length;
   console.log('\n' + ok + '/' + results.length + ' comprobaciones correctas');

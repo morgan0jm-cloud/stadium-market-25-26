@@ -57,9 +57,35 @@ function soldPhotoKey(c,cid){const col=soldPhotoCollection(c,cid);return (col.id
 // Ventas en directo desactivadas: la fuente (130point vía ReefAPI) no tiene permiso de 130point.
 // El circuito queda listo para una fuente con API oficial; solo se activa con window.CV_LIVE_SALES_ENABLED=true.
 function cvLiveSalesOn(){return window.CV_LIVE_SALES_ENABLED===true}
-function cvSoldSearchLinksHTML(q){const e=encodeURIComponent(q);return '<span class="cv-sold-links"><a target="_blank" rel="noopener noreferrer" href="https://www.ebay.es/sch/i.html?_nkw='+e+'&LH_Sold=1&LH_Complete=1">eBay España ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.ebay.com/sch/i.html?_nkw='+e+'&LH_Sold=1&LH_Complete=1">eBay.com ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.cardmarket.com/es/Football/Products/Search?searchString='+e+'">Cardmarket ↗</a></span>'}
+function cvSoldSearchLinksHTML(q){const e=encodeURIComponent(q);return '<span class="cv-sold-links"><a target="_blank" rel="noopener noreferrer" href="https://www.ebay.es/sch/i.html?_nkw='+e+'&LH_Sold=1&LH_Complete=1">eBay España ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.ebay.com/sch/i.html?_nkw='+e+'&LH_Sold=1&LH_Complete=1">eBay.com ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.cardmarket.com/es/Football/Products/Search?searchString='+e+'">Cardmarket ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?tbm=isch&q='+e+'">Fotos en Google ↗</a></span>'}
+// Fotos de anuncios activos de eBay (API oficial vía /api/ebay-photos). Solo se muestran con enlace; no se guardan.
+const cvEbayCache={};let cvEbayOff=false;
+function cvEbayKey(c,col){return (col.id||'')+'::'+key(c)}
+function cvEbayQuery(c,col){const line=String(col.product_line||col.name||'').replace(/^\d{4}\/\d{2}\s*/,'').replace(/^Topps\s+/i,'').split(/\s+/)[0]||'';const yr=(String(col.season||'').match(/20\d{2}/)||[''])[0];return [c.name,c.code,yr,'Topps',/^(uefa|official|team)$/i.test(line)?'':line].filter(Boolean).join(' ').replace(/\s+/g,' ').slice(0,140)}
+function cvEbayMatches(c,col,items){const strict=soldPhotoMatches(c,items,col);if(strict.length)return {items:strict,exact:true};const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();const sur=norm(c.name);const code=String(c.code||'').toLowerCase();return {items:items.filter(x=>/^https:\/\//.test(x.image)&&(' '+norm(x.title)+' ').includes(' '+sur+' ')&&(!code||norm(x.title).split(' ').includes(norm(code).replace(/ /g,''))||norm(x.title).includes(norm(code)))),exact:false}}
+function cvEbayPhotosHTML(c,col){const k=cvEbayKey(c,col),r=cvEbayCache[k],enc=encKey(k);const head='<div class="cv-ebay-photos" data-ebay-key="'+esc(k)+'"><b>Fotos de anuncios en eBay</b>';
+ if(cvEbayOff&&!r)return '';
+ if(!r)return head+'<button type="button" class="btn" data-cv-act="loadEbayPhotos" data-cv-arg="'+enc+'">Ver fotos de eBay</button></div>';
+ if(r.loading)return head+'<small>Buscando en eBay…</small></div>';
+ if(r.error)return head+'<small class="sale-provider-error">'+esc(r.error)+'</small></div>';
+ if(!r.items.length)return head+'<small>No hay anuncios en eBay con este jugador y número ahora mismo.</small></div>';
+ return head+'<small class="source">'+(r.exact?'Coinciden jugador, número y temporada.':'Coincidencia aproximada (jugador y número, sin confirmar colección): comprueba el título.')+' Puede ser otro paralelo. Fotos de los vendedores, con enlace al anuncio; no se guardan.</small><div class="sold-photo-grid">'+r.items.slice(0,8).map(x=>{const img='<img src="'+esc(x.image)+'" alt="'+esc(x.title)+'" loading="lazy" referrerpolicy="no-referrer" onerror="cvSoldPhotoFailed(this)">';return '<figure>'+(x.url&&safeMarketUrl(x.url)?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+img+'</a>':img)+'<figcaption>'+esc(x.title)+'</figcaption></figure>'}).join('')+'</div></div>'}
+async function loadEbayPhotos(enc,auto=false){
+ if(cvEbayOff)return;const k=decodeURIComponent(enc),[cid,...rest]=k.split('::'),ck=rest.join('::');
+ const col=(cid&&collectionCatalog.find(x=>x.id===cid))||activeCollection()||{};const c=cards.find(x=>key(x)===ck)||(cardSoldPhotoCtx[k]||{}).c;if(!c)return;
+ if(cvEbayCache[k]&&!cvEbayCache[k].error)return;
+ const paint=()=>{document.querySelectorAll('.cv-ebay-photos').forEach(n=>{if(n.getAttribute('data-ebay-key')===k){const t=document.createElement('div');t.innerHTML=cvEbayPhotosHTML(c,col);n.replaceWith(...t.childNodes)}});
+  const first=cvEbayCache[k]?.items?.[0],art=document.getElementById('cvModalArt');
+  if(first&&cvEbayCache[k].exact&&typeof currentCard!=='undefined'&&currentCard===key(c)&&art&&!cardImage(c)&&document.getElementById('modal')?.classList.contains('show')){const w=art.querySelector('.card-photo-wrap');if(!w||w.classList.contains('cv-sample'))art.innerHTML='<div class="card-photo-wrap cv-ebay-main"><img class="modalphoto" src="'+esc(first.image)+'" alt="'+esc(first.title)+'" referrerpolicy="no-referrer"><small class="photo-provenance unverified">Foto de un anuncio de eBay · puede ser otro paralelo</small></div>'}};
+ cvEbayCache[k]={loading:true};paint();
+ try{const r=await fetch('/api/ebay-photos?q='+encodeURIComponent(cvEbayQuery(c,col)));const j=await r.json().catch(()=>({}));
+  if(r.status===503||r.status===404){cvEbayOff=true;delete cvEbayCache[k];document.querySelectorAll('.cv-ebay-photos').forEach(n=>{if(!auto)n.innerHTML='<b>Fotos de anuncios en eBay</b><small>'+esc(j.error||'Las fotos de eBay aún no están activadas.')+'</small>';else n.remove()});return}
+  if(!r.ok)throw new Error(j.error||('Error '+r.status));const m=cvEbayMatches(c,col,Array.isArray(j.items)?j.items:[]);cvEbayCache[k]={items:m.items,exact:m.exact}}
+ catch(e){cvEbayCache[k]={error:e.message||'No se ha podido consultar eBay.',items:[]}}
+ paint();
+}
 function cardSoldPhotosHTML(c,cid,sectionId){
- if(!cvLiveSalesOn()){const col=soldPhotoCollection(c,cid);const q=[c.name,c.code&&/^\d+$/.test(c.code)?'#'+c.code:c.code,String(col.season||'').replace('/','-'),'Topps'].filter(Boolean).join(' ');return '<section'+(sectionId?' id="'+sectionId+'"':'')+' class="card-sold-photos cv-sold-off"><b>Ventas y fotos de vendedores</b><small class="source">Se abren en la web de cada tienda; CardVault no las copia.</small>'+cvSoldSearchLinksHTML(q)+'</section>'}
+ if(!cvLiveSalesOn()){const col=soldPhotoCollection(c,cid);const q=[c.name,c.code&&/^\d+$/.test(c.code)?'#'+c.code:c.code,String(col.season||'').replace('/','-'),'Topps'].filter(Boolean).join(' ');return '<section'+(sectionId?' id="'+sectionId+'"':'')+' class="card-sold-photos cv-sold-off"><b>Ventas y fotos de vendedores</b><small class="source">Se abren en la web de cada tienda; CardVault no las copia.</small>'+cvSoldSearchLinksHTML(q)+cvEbayPhotosHTML(c,col)+'</section>'}
  const col=soldPhotoCollection(c,cid),k=(col.id||'')+'::'+key(c);cardSoldPhotoCtx[k]={c,col};
  const r=cardSoldPhotoCache[k],enc=encKey(k),idAttr=sectionId?' id="'+sectionId+'"':'';
  const open='<section'+idAttr+' class="card-sold-photos" data-sold-key="'+esc(k)+'">';
